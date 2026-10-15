@@ -22,9 +22,10 @@
 // pour cela que Google le fait placer dans les sources de l'application.
 //
 // CE FICHIER PEUT ETRE RETIRE une fois les paquets valides — il ne sert qu'a la
-// preuve de possession. On le garde tant que les trois enregistrements
-// (com.linky.driver.preview, com.linky.driver, la cle hors Play de
-// com.linkygroup.app) ne sont pas tous confirmes.
+// preuve de possession. On le garde tant que les deux enregistrements
+// (com.linky.driver, la cle hors Play de com.linkygroup.app) ne sont pas tous
+// confirmes. com.linky.driver.preview n'en fait plus partie : depuis le
+// 2026-10-13, toutes les variantes de Depose portent com.linky.driver.
 const fs = require('fs');
 const path = require('path');
 const { withDangerousMod } = require('expo/config-plugins');

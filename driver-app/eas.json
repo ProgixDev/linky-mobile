@@ -10,7 +10,6 @@
       "channel": "development",
       "environment": "development",
       "env": {
-        "APP_VARIANT": "development",
         "EXPO_PUBLIC_APP_ENV": "development",
         "EXPO_PUBLIC_SUPABASE_URL": "https://mkaddhcjneilvwqethjo.supabase.co",
         "EXPO_PUBLIC_API_URL": "https://mkaddhcjneilvwqethjo.supabase.co",
@@ -29,7 +28,6 @@
       "channel": "preview",
       "environment": "preview",
       "env": {
-        "APP_VARIANT": "preview",
         "EXPO_PUBLIC_APP_ENV": "preview",
         "EXPO_PUBLIC_SUPABASE_URL": "https://mkaddhcjneilvwqethjo.supabase.co",
         "EXPO_PUBLIC_API_URL": "https://mkaddhcjneilvwqethjo.supabase.co",
@@ -42,7 +40,6 @@
       "channel": "production",
       "environment": "production",
       "env": {
-        "APP_VARIANT": "production",
         "EXPO_PUBLIC_APP_ENV": "production",
         "EXPO_PUBLIC_SUPABASE_URL": "https://mkaddhcjneilvwqethjo.supabase.co",
         "EXPO_PUBLIC_API_URL": "https://mkaddhcjneilvwqethjo.supabase.co",

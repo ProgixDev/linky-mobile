@@ -10,9 +10,6 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * `eas init` (the only identity values still pending before first build).
  */
 
-const IS_DEV = process.env.APP_VARIANT === 'development';
-const IS_PREVIEW = process.env.APP_VARIANT === 'preview';
-
 // « Depose » remplace « Linky Driver » le 2026-09-10 (client : « Linky driver va
 // etre appele "Depose" finalement. Comme deposer un colis ou une personne »).
 //
@@ -22,18 +19,18 @@ const IS_PREVIEW = process.env.APP_VARIANT === 'preview';
 // notification deja enregistres et ferait perdre l'historique du store. Le nom
 // qu'on lit sur l'ecran d'accueil et l'identite technique n'ont aucune raison
 // d'etre le meme mot.
-const name = IS_DEV ? 'Dépose (Dev)' : IS_PREVIEW ? 'Dépose (Preview)' : 'Dépose';
-
-// UN SEUL IDENTIFIANT pour toutes les variantes (2026-10-13). Les suffixes
-// `.dev` et `.preview` faisaient de chaque variante une autre application :
-// autre paquet a declarer dans Firebase, chez Apple et dans la Play Console,
-// autres identifiants EAS. Seul le nom affiche distingue encore les variantes ;
-// en contrepartie, une build dev ou preview remplace l'app installee.
-const bundleId = 'com.linky.driver';
+//
+// UNE SEULE IDENTITE pour toutes les variantes. Les suffixes `.dev` et
+// `.preview` faisaient de chaque variante une autre application : autre paquet
+// a declarer dans Firebase, chez Apple et dans la Play Console, autres
+// identifiants EAS (retires le 2026-10-13). Le nom affiche « Depose (Dev) » /
+// « Depose (Preview) » a suivi le 2026-10-15 : development, preview et
+// production s'appellent « Depose » et portent com.linky.driver. Une build dev
+// ou preview remplace donc l'app installee ; c'est voulu.
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name,
+  name: 'Dépose',
   slug: 'linky-driver',
   version: '1.0.0',
   orientation: 'portrait',
@@ -41,9 +38,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   scheme: 'linkydriver',
   userInterfaceStyle: 'automatic',
   ios: {
-    bundleIdentifier: bundleId,
+    bundleIdentifier: 'com.linky.driver',
     supportsTablet: false,
-    icon: './assets/expo.icon',
+    // PAS de `ios.icon` : iOS prend l'icone racine (assets/images/icon.png,
+    // le colis Depose). La cle pointait sur './assets/expo.icon', le fichier
+    // Icon Composer du gabarit Expo (symbole Expo sur fond bleu), qui a priorite
+    // sur `icon` et n'avait jamais ete remplace par la marque.
     // Answers the App Store export-compliance prompt automatically (set true
     // only if you add non-exempt encryption). Store-readiness: STORE-APL-EXPORT.
     config: {
@@ -82,7 +82,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
   },
   android: {
-    package: bundleId,
+    package: 'com.linky.driver',
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/images/android-icon-foreground.png',

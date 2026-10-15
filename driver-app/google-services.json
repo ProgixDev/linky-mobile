@@ -45,25 +45,6 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:739081487880:android:bf5e13bab995499010b3bd",
-        "android_client_info": {
-          "package_name": "com.linky.driver.preview"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyA2h3SkkvO-ohFgoHGKaEDXPBKmktREnuY"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
         "mobilesdk_app_id": "1:739081487880:android:0c95823d7c4f746a10b3bd",
         "android_client_info": {
           "package_name": "com.linkygroup.app"

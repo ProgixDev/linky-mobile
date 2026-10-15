@@ -2,16 +2,20 @@
 
 ## App variants
 
-Three build profiles (eas.json) map to three app variants via `APP_VARIANT`:
+Three build profiles (eas.json), each with its own update channel and EAS
+environment:
 
-| Variant     | Bundle id suffix | Channel     | Purpose                              |
-| ----------- | ---------------- | ----------- | ------------------------------------ |
-| development | `.dev`           | development | dev client, local work, E2E          |
-| preview     | `.preview`       | preview     | internal QA builds + PR OTA previews |
-| production  | —                | production  | stores                               |
+| Profile     | Channel     | Purpose                              |
+| ----------- | ----------- | ------------------------------------ |
+| development | development | dev client, local work, E2E          |
+| preview     | preview     | internal QA builds + PR OTA previews |
+| production  | production  | stores                               |
 
-All three install side-by-side on one device (different bundle ids — see
-`app.config.ts`).
+The app identity does NOT vary by profile: every build is named `Dépose` and
+ships as `com.linky.driver` on iOS and Android (one id since 2026-10-13, one
+name since 2026-10-15). A dev or preview build therefore replaces the
+installed app instead of sitting beside it. To tell builds apart, use
+`EXPO_PUBLIC_APP_ENV` at runtime. See `app.config.ts`.
 
 ## Environment variables
 
