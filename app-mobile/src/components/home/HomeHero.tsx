@@ -13,8 +13,9 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { useIsFocused } from '@react-navigation/native';
+// useIsFocused vient d'expo-router : au SDK 57, @react-navigation/native n'est
+// plus installe (expo-router n'en depend plus), et pnpm ne le hisserait pas.
+import { router, useIsFocused } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { NetworkStateType, addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { HOME_HERO_AUTOPLAY_ENABLED } from '../../lib/flags';
