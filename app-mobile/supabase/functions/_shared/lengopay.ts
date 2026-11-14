@@ -866,8 +866,18 @@ export const RAIL_NO_ACTION_MESSAGE =
  *
  * On ne se montre donc pas plus strict que le reste du systeme : passe ce
  * delai, l'intention est morte pour tout le monde, y compris pour la garde.
+ *
+ * ⚠ 20 MINUTES, ET CE NOMBRE DOIT RESTER EGAL A CELUI DES FONCTIONS SQL
+ * (pick_*_intents_to_poll et expire_stale_*_intents, migration 20261015_01).
+ * Porte a 20 le 2026-10-15 : Lengopay a confirme que leur transaction dure au
+ * plus 15 min, et notre fenetre valait 15 AUSSI — on raccrochait ~30 s avant
+ * leur verdict, 88 fois de suite.
+ *
+ * S'il devenait PLUS COURT que les fonctions SQL, la garde declarerait
+ * l'intention morte alors qu'elle est encore sondee : l'acheteur en ouvrirait
+ * une seconde et DEUX paiements pourraient partir pour une seule reservation.
  */
-export const INTENT_TTL_MS = 15 * 60 * 1000;
+export const INTENT_TTL_MS = 20 * 60 * 1000;
 
 /** Vrai tant que l'intention est dans sa fenetre de vie. Voir INTENT_TTL_MS. */
 export function intentIsLive(createdAt: string | null | undefined): boolean {
@@ -967,4 +977,194 @@ export async function getPaymentStatusV2(payId: string): Promise<LengopayStatusR
     status: normalizeLengopayStatus(raw.status),
     message: typeof raw.message === 'string' ? raw.message : '',
   };
+}
+
+// ── VERSEMENT (PayOut) ─────────────────────────────────────────────────────
+//
+// Releve le 2026-10-14 dans le portail marchand, Mode developpeur ->
+// « Make payments (Cash Out) ». Cette documentation n'est PAS publique : voir
+// `_shared/lengopay-payout.md` pour la transcription complete.
+//
+// ⚠ NE PAS confondre avec « Cashout » de leur doc publique, qui est un
+// ENCAISSEMENT. Le versement, c'est /api/v2/payout/request et rien d'autre.
+//
+// ⚠⚠ AUCUNE CLE D'IDEMPOTENCE n'existe chez eux. Rien dans la requete ne dit
+// « c'est le meme versement que tout a l'heure ». Si cet appel part deux fois,
+// RIEN NE LES EMPECHE DE PAYER DEUX FOIS. La protection vit entierement chez
+// nous : un seul appel par demande de retrait, sous verrou, AVANT l'appel.
+// Cette fonction ne protege de rien — c'est a l'appelant de le faire.
+
+/** Les rails de SORTIE documentes. Plus restreint que l'encaissement. */
+export type LengopayPayoutAccount = 'lp-om-gn' | 'lp-momo-gn';
+
+export interface LengopayPayoutRequest {
+  /** Montant en GNF. Leur API veut une CHAINE, la conversion est faite ici. */
+  amount_minor: number;
+  currency: string;
+  /** Le numero QUI RECOIT l'argent. */
+  account: string;
+  type_account: LengopayPayoutAccount;
+  /** Doit etre en HTTPS — ils le refusent sinon. */
+  callback_url?: string;
+}
+
+export interface LengopayPayoutResponse {
+  /** « INITIATED » en cas de succes. Le sort reel arrive par le rappel. */
+  status: string;
+  pay_id: string;
+  message: string;
+}
+
+export async function requestPayout(
+  req: LengopayPayoutRequest,
+): Promise<LengopayPayoutResponse> {
+  if (!lengopayConfigured()) throw new Error('Lengopay non configure');
+  if (req.callback_url && !req.callback_url.startsWith('https://')) {
+    // Leur doc l'exige explicitement ; autant echouer ici, clairement, plutot
+    // que de recevoir un 400 opaque.
+    throw new Error('callback_url doit etre en HTTPS');
+  }
+
+  const res = await fetchWithTimeout(`${baseUrl()}/api/v2/payout/request`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({
+      amount: String(req.amount_minor),
+      currency: req.currency,
+      websiteid: websiteId(),
+      type_account: req.type_account,
+      account: req.account,
+      ...(req.callback_url ? { callback_url: req.callback_url } : {}),
+    }),
+  });
+
+  // 400 = requete mal formee ou parametre manquant. 401 = jeton invalide.
+  if (!res.ok) {
+    throw new Error(`Lengopay payout ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  }
+
+  const raw = await res.json() as { status?: unknown; pay_id?: string; message?: unknown };
+  const payId = typeof raw.pay_id === 'string' ? raw.pay_id : '';
+  // `pay_id` n'est present QU'EN CAS DE SUCCES. Sans lui, on ne saurait pas
+  // rattacher le rappel a la demande — c'est donc un echec, meme en HTTP 200.
+  if (!payId) {
+    throw new Error(`Lengopay payout sans pay_id: ${JSON.stringify(raw).slice(0, 300)}`);
+  }
+  return {
+    status: typeof raw.status === 'string' ? raw.status : 'INITIATED',
+    pay_id: payId,
+    message: typeof raw.message === 'string' ? raw.message : '',
+  };
+}
+
+/** `toAmount` rend NaN quand il ne sait pas lire ; ici on veut `null`, parce
+ *  qu'un montant absent et un montant illisible se traitent pareil : on ne
+ *  s'en sert pas. */
+function montantOuNull(x: unknown): number | null {
+  if (x == null) return null;
+  const n = toAmount(x);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Statut REEL d'un versement, demande a Lengopay.
+ *
+ *  C'est la reponse au rappel non signe : leur `callback_url` n'a aucun
+ *  en-tete de signature, donc qui connait l'URL peut poster un « SUCCESS ».
+ *  On ne croit jamais le contenu du rappel — il sert de SIGNAL pour venir
+ *  verifier ici, et c'est cette reponse-la qui fait foi.
+ *
+ *  POST /api/v2/payout/transactions   { pay_id, websiteid }
+ *  -> { status, pay_id, amount, account, date }
+ */
+export interface LengopayPayoutStatus {
+  status: string;        // SUCCESS | FAILED | INITIATED
+  pay_id: string;
+  amount: number | null;
+  account: string | null;
+  date: string | null;
+}
+
+/** ⚠ LE pay_id N'A PAS LA MEME FORME SELON L'ENDPOINT.
+ *
+ *  Dans leurs propres exemples, le MEME identifiant s'ecrit :
+ *    reponse du versement   « …anUxUG8 »     (sans le = de bourrage base64)
+ *    corps du statut        « …anUxUG8= »    (avec)
+ *  On essaie donc les deux formes avant de conclure a l'absence. Sans ca, un
+ *  versement parfaitement abouti resterait introuvable, et la demande de
+ *  retrait bloquee indefiniment. */
+function variantesPayId(payId: string): string[] {
+  const nu = payId.replace(/=+$/, '');
+  const formes = [payId, nu, nu + '='];
+  return [...new Set(formes)];
+}
+
+export async function getPayoutStatus(payId: string): Promise<LengopayPayoutStatus | null> {
+  if (!lengopayConfigured()) throw new Error('Lengopay non configure');
+
+  for (const forme of variantesPayId(payId)) {
+    const res = await fetchWithTimeout(`${baseUrl()}/api/v2/payout/transactions`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ pay_id: forme, websiteid: websiteId() }),
+    });
+    // 404 = pas trouve SOUS CETTE FORME : on tente la suivante.
+    if (res.status === 404) continue;
+    if (!res.ok) {
+      throw new Error(`Lengopay payout status ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    const raw = await res.json() as Record<string, unknown>;
+    const statut = typeof raw.status === 'string' ? raw.status : '';
+    if (!statut) continue;
+    return {
+      status: statut,
+      pay_id: typeof raw.pay_id === 'string' ? raw.pay_id : forme,
+      amount: montantOuNull(raw.amount),
+      // `account` arrive en NOMBRE dans leur exemple (620123456), pas en
+      // chaine — un numero guineen tient dans un double, mais on le repasse
+      // en texte tout de suite pour ne jamais perdre un zero de tete.
+      account: raw.account == null ? null : String(raw.account),
+      date: typeof raw.date === 'string' ? raw.date : null,
+    };
+  }
+  return null;
+}
+
+/** L'historique des versements, pour le RATTRAPAGE.
+ *
+ *  Un rappel finit toujours par se perdre. Cette liste permet de comparer ce
+ *  que Lengopay a execute a ce que notre base croit, et de recuperer les
+ *  versements orphelins — un vendeur paye sans que le systeme le sache.
+ *
+ *  ⚠ Celui-ci est en v1, pas v2, alors que le statut est en v2. C'est chez eux
+ *  que c'est incoherent : ne pas « corriger » l'URL en v2, elle n'existe pas.
+ */
+export interface LengopayPayoutRow {
+  pay_id: string;
+  date: string | null;
+  amount: number | null;
+  account: string | null;
+  gateway: string | null;
+  status: string;
+}
+
+export async function listPayoutTransactions(): Promise<LengopayPayoutRow[]> {
+  if (!lengopayConfigured()) throw new Error('Lengopay non configure');
+  const res = await fetchWithTimeout(`${baseUrl()}/api/v1/payout/all-transactions`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ websiteid: websiteId() }),
+  });
+  if (!res.ok) {
+    throw new Error(`Lengopay payout list ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  }
+  const raw = await res.json();
+  const lignes = Array.isArray(raw) ? raw : (Array.isArray((raw as { data?: unknown }).data) ? (raw as { data: unknown[] }).data : []);
+  return (lignes as Record<string, unknown>[]).map((l) => ({
+    pay_id: typeof l.pay_id === 'string' ? l.pay_id : '',
+    date: typeof l.date === 'string' ? l.date : null,
+    amount: montantOuNull(l.amount),
+    account: l.account == null ? null : String(l.account),
+    gateway: l.gateway == null ? null : String(l.gateway),
+    status: typeof l.status === 'string' ? l.status : '',
+  })).filter((l) => l.pay_id);
 }

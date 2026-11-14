@@ -776,6 +776,18 @@ verify_jwt = false
 [functions.wallet-withdraw-request]
 verify_jwt = false
 
+[functions.wallet-withdraw-cancel]
+verify_jwt = false
+
+[functions.livreur-wallet]
+verify_jwt = false
+
+[functions.livreur-wallet-withdraw]
+verify_jwt = false
+
+[functions.withdrawal-manual-reserve]
+verify_jwt = false
+
 [functions.livreur-apply]
 verify_jwt = false
 
@@ -855,4 +867,10 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.admin-resolve-report]
+verify_jwt = false
+
+[functions.app-stats]
+verify_jwt = false
+
+[functions.list-home-promos]
 verify_jwt = false
