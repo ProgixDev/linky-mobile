@@ -39,6 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: 'com.linky.driver',
+    buildNumber: '11',
     supportsTablet: false,
     // PAS de `ios.icon` : iOS prend l'icone racine (assets/images/icon.png,
     // le colis Depose). La cle pointait sur './assets/expo.icon', le fichier
@@ -77,12 +78,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // actually use (a generic string gets rejected; an unused permission also does).
     // Camera is used for the delivery QR-handoff (spec 002, ADR-0009) only.
     infoPlist: {
+      // L'ACCENT PERDU. Le prebuild retire les caracteres non ASCII du nom pour
+      // nommer le projet Xcode : PRODUCT_NAME vaut « Dpose », et CFBundleName,
+      // qui vaut $(PRODUCT_NAME) par defaut, aussi. App Store Connect affichait
+      // donc « Dpose ». CFBundleDisplayName (l'ecran d'accueil) etait deja juste.
+      // Le nom de l'executable reste « Dpose » : il n'est montre nulle part.
+      CFBundleName: 'Dépose',
       NSCameraUsageDescription:
         'Dépose uses the camera to scan the customer’s order QR code at handoff, to confirm the delivery and release the seller’s payment.',
     },
   },
   android: {
     package: 'com.linky.driver',
+    versionCode: 11,
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/images/android-icon-foreground.png',
