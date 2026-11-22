@@ -92,7 +92,9 @@ export default function AccountDeletionPage() {
             body: (
               <p>
                 Une question sur tes données&nbsp;?{' '}
-                <a href="mailto:privacy@linkygroup.com">privacy@linkygroup.com</a>.
+                <a href="mailto:privacy@linkygroup.com">privacy@linkygroup.com</a>. Tu
+                es livreur&nbsp;? Voir la{' '}
+                <a href="/legal/suppression-compte-depose">suppression de compte Dépose</a>.
               </p>
             ),
           },
