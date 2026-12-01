@@ -290,18 +290,25 @@ async function fetchNotificationsFeed(): Promise<NotificationsFeed> {
 }
 
 export function useNotifications() {
+  // Visiteur sans compte (Apple 5.1.1(v), 2026-12-01) : rien à demander.
+  const authed = useAuth((s) => !!s.authUserId);
   return useQuery({
     queryKey: ['notifications'],
     queryFn: fetchNotificationsFeed,
     select: (d) => d.items,
+    enabled: authed,
   });
 }
 
 export function useUnreadNotificationsCount() {
+  // La cloche de l'accueil est visible du visiteur sans compte : sans ce garde,
+  // chaque ouverture de l'accueil partait en 401.
+  const authed = useAuth((s) => !!s.authUserId);
   return useQuery({
     queryKey: ['notifications'],
     queryFn: fetchNotificationsFeed,
     select: (d) => d.unreadCount,
+    enabled: authed,
   });
 }
 

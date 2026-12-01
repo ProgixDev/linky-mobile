@@ -293,7 +293,8 @@
     "statsUsers": "Usuarios",
     "statsListings": "Anuncios publicados",
     "statsSales": "Ventas realizadas",
-    "statsBookings": "Reservas realizadas"
+    "statsBookings": "Reservas realizadas",
+    "guestGreeting": "Bienvenido a"
   },
   "wallet": {
     "title": "Mi monedero",
@@ -1846,7 +1847,8 @@
       "slide2Title": "Su casa\nle espera",
       "slide2Sub": "Alquile o compre su próxima vivienda,\nverificada y segura.",
       "slide3Title": "Pague con\nseguridad",
-      "slide3Sub": "Orange Money, MTN o tarjeta.\nEl vendedor cobra después de su confirmación."
+      "slide3Sub": "Orange Money, MTN o tarjeta.\nEl vendedor cobra después de su confirmación.",
+      "explore": "Explorar sin cuenta"
     },
     "authChoice": {
       "title": "¿Dónde está?",
@@ -2357,5 +2359,22 @@
   },
   "comments": {
     "title": "Comentarios"
+  },
+  "accountGate": {
+    "title": "Inicia sesión para continuar",
+    "body": "Crea una cuenta gratis o inicia sesión para comprar, reservar, escribir a los vendedores y publicar tus anuncios.",
+    "create": "Crear una cuenta",
+    "signIn": "Ya tengo una cuenta",
+    "later": "Más tarde"
+  },
+  "guestPrompt": {
+    "messages": {
+      "title": "Tus mensajes",
+      "body": "Inicia sesión para hablar con vendedores y propietarios."
+    },
+    "profil": {
+      "title": "Tu perfil",
+      "body": "Inicia sesión para seguir tus pedidos, reservas y monedero, o para publicar un anuncio."
+    }
   }
 }

@@ -2,6 +2,7 @@
 // land later without touching call sites. Keep flag bodies minimal : if a
 // flag needs branching logic, write a helper next to it instead of nesting
 // conditionals in this file.
+import { Platform } from 'react-native';
 import * as Updates from 'expo-updates';
 
 // P2P wallet send (wallet-to-wallet money transfer between Linky accounts).
@@ -37,7 +38,22 @@ export const WALLET_TOPUP_ENABLED = false;
 // seul) reste eteint chez les vrais utilisateurs, allume sur preview pour
 // l'essai. Une pub video reste lisible d'un appui, partout. Apres l'essai sur
 // appareil (wifi ET donnees) : remettre `true` et publier sur production.
-export const HOME_HERO_AUTOPLAY_ENABLED = Updates.channel !== 'production';
+//
+// 2026-12-01 — ÉTEINT SUR iOS. Apple a refusé la version 1.0 (11) : « app froze
+// after signing in » (iPad Air 11" M3, iPadOS 27.2). Les journaux de production
+// montrent l'iPad charger l'accueil (8 appels, tous 200) puis plus RIEN : le
+// blocage est sur l'appareil, juste après l'affichage de l'accueil. Ce build
+// iOS ne vient pas de notre EAS, donc très probablement PAS du canal
+// production : la lecture automatique y était ALLUMÉE (wifi), avec
+// expo-network — les deux pièces natives jamais essayées sur iOS. Éteint sur
+// iOS tant qu'un essai sur iPad/iPhone ne les a pas innocentées.
+export const HOME_HERO_AUTOPLAY_ENABLED = Updates.channel !== 'production' && Platform.OS !== 'ios';
+
+// Même décision, un cran plus loin : sur iOS, le carrousel n'a PAS DE VIDÉO du
+// tout (ni lecture automatique ni lecture d'un appui) — l'affiche seule, et
+// l'appui ouvre l'annonce. Si le lecteur est la cause du gel, un appui gèlerait
+// tout autant. À rallumer après l'essai sur appareil iOS.
+export const HOME_HERO_VIDEO_ENABLED = Platform.OS !== 'ios';
 
 // Sons dans l'application (validation / échec), joués par le lecteur
 // d'expo-video SANS écran vidéo — jamais testé sur appareil. Coupé pour la

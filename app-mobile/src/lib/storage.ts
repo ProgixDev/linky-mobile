@@ -18,6 +18,9 @@ export const STORAGE_KEYS = {
   privacyProfilePublic: 'prefs.privacy.profilePublic',
   onboardingDone: 'auth.onboardingDone',
   currentUserId: 'auth.currentUserId',
+  // « Explorer sans compte » choisi sur l'écran d'accueil (Apple 5.1.1(v),
+  // 2026-12-01) : l'app s'ouvre alors directement sur les onglets.
+  guestBrowsing: 'auth.guestBrowsing',
   authUserJson: 'auth.userJson',
   roles: 'auth.roles',
   pushToken: 'push.expoToken',

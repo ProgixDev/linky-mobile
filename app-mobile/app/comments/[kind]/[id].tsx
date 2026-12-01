@@ -1,7 +1,7 @@
 // Full comments thread for a product/property listing: scrollable list + a
 // keyboard-safe composer with a Telegram-style send button, comment likes and
 // one-level replies. Public read; posting/liking requires auth.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -23,6 +23,7 @@ import { useAuth } from '../../../src/stores/auth';
 import { useToast } from '../../../src/components/feedback/Toast';
 import { toToastMessage } from '../../../src/lib/api';
 import { haptic } from '../../../src/lib/haptics';
+import { ensureAccount } from '../../../src/components/feedback/BuyerGate';
 import type { Comment } from '../../../src/data/types';
 
 const MAX_LENGTH = 1000;
@@ -43,9 +44,20 @@ export default function CommentsRoute() {
 
   const comments = q.data ?? [];
 
+  // Commenter demande un compte (Apple 5.1.1(v), 2026-12-01). Le visiteur
+  // sans compte voit la feuille « Connecte-toi » DÈS qu'il touche le champ —
+  // pas après avoir tapé tout un commentaire qu'il perdrait.
+  const inputRef = useRef<TextInput>(null);
+  const onInputFocus = () => {
+    if (useAuth.getState().authUserId) return;
+    inputRef.current?.blur();
+    ensureAccount();
+  };
+
   const onSend = () => {
     const body = text.trim();
     if (!body || add.isPending) return;
+    if (!ensureAccount()) return;
     haptic.light();
     add.mutate(
       { kind: listingKind, listingId: id, body, parentId: replyingTo?.id },
@@ -174,6 +186,8 @@ export default function CommentsRoute() {
               }}
             >
               <TextInput
+                ref={inputRef}
+                onFocus={onInputFocus}
                 value={text}
                 onChangeText={setText}
                 placeholder={replyingTo ? t('messages.writeReply') : t('messages.writeComment')}

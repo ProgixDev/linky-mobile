@@ -32,6 +32,7 @@ import { Switch } from '../../src/components/primitives/Switch';
 import { haptic } from '../../src/lib/haptics';
 import { registerPushToken, unregisterPushToken } from '../../src/lib/push';
 import { useAuth, type UserRole } from '../../src/stores/auth';
+import { GuestPrompt } from '../../src/components/feedback/GuestPrompt';
 import { usePrefs } from '../../src/stores/prefs';
 import { useKycStatus } from '../../src/data/queries';
 import { useMyAddresses } from '../../src/data/queries/addresses';
@@ -89,7 +90,14 @@ const LANGUAGE_LABELS: Record<string, string> = {
   es: 'Español',
 };
 
+// Visiteur sans compte (Apple 5.1.1(v), 2026-12-01) : l'onglet propose de se
+// connecter. Enveloppe séparée : l'écran connecté garde tous ses hooks.
 export default function ProfilRoute() {
+  const authed = useAuth((s) => !!s.authUserId);
+  return authed ? <ProfilScreen /> : <GuestPrompt kind="profil" />;
+}
+
+function ProfilScreen() {
   const { colors, preference } = useTheme();
   const { t } = useTranslation();
   const user = useAuth((s) => s.user);

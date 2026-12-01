@@ -31,7 +31,7 @@ export function ProductCard({
   const sold = product.status === 'sold';
   const imgProps = useDataSaverImageProps();
   const addToCart = useCart((s) => s.add);
-  const { requireBuyer } = useBuyerGate();
+  const { requireBuyer, requireAccount } = useBuyerGate();
   const toast = useToast();
   // Le stock ET ce qui est deja au panier : sans le second, chaque appui
   // ajoutait un exemplaire de plus, sans limite.
@@ -94,6 +94,8 @@ export function ProductCard({
         />
         <Pressable
           onPress={() => {
+            // Les favoris sont liés à un compte (Apple 5.1.1(v), 2026-12-01).
+            if (!requireAccount()) return;
             haptic.light();
             toggleFav(product.id);
           }}

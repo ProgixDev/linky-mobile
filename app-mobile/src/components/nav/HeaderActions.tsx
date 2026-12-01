@@ -23,6 +23,7 @@ import { useCart } from '../../stores/cart';
 import { useAuth } from '../../stores/auth';
 import { canBuy } from '../../lib/persona';
 import { useUnreadNotificationsCount } from '../../data/queries';
+import { ensureAccount } from '../feedback/BuyerGate';
 
 function ActionButton({
   onPress,
@@ -107,12 +108,12 @@ export function HeaderActions() {
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {buyer && (
-        <ActionButton onPress={() => router.push('/favorites')} accessibilityLabel={t('home.favorites')}>
+        <ActionButton onPress={() => ensureAccount() && router.push('/favorites')} accessibilityLabel={t('home.favorites')}>
           <Heart size={18} color={colors.text} strokeWidth={1.75} />
         </ActionButton>
       )}
       <ActionButton
-        onPress={() => router.push('/notifications')}
+        onPress={() => ensureAccount() && router.push('/notifications')}
         accessibilityLabel={t('home.notifications')}
         badge={unreadCount > 0 ? 'dot' : undefined}
       >
@@ -120,7 +121,7 @@ export function HeaderActions() {
       </ActionButton>
       {buyer && (
         <ActionButton
-          onPress={() => router.push('/cart')}
+          onPress={() => ensureAccount() && router.push('/cart')}
           accessibilityLabel={t('home.cart', { count: cartCount })}
           badge={cartCount > 0 ? String(cartCount) : undefined}
         >

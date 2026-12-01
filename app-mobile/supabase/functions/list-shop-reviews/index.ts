@@ -1,10 +1,12 @@
-// A shop's reviews, newest first, for the shop page. Authed (requireUser — the app is
-// authed; no PII beyond the reviewer's display name). Reviewer names are looked up in a
+// A shop's reviews, newest first, for the shop page. Sign-in OPTIONAL (tryGetUser):
+// since 2026-12-01 (Apple 5.1.1(v)) the shop page is open to visitors without an
+// account, and reviews are public information — no PII beyond the reviewer's
+// display name. A signed-in caller still has the authors they blocked filtered out. Reviewer names are looked up in a
 // second query to avoid the two-FK-to-users PostgREST join ambiguity (reviewer_id +
 // seller_id both reference users).
 import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
-import { requireUser } from '@shared/auth.ts';
+import { tryGetUser } from '@shared/auth.ts';
 import { loadBlockedIds } from '@shared/blocks.ts';
 
 interface Body {
@@ -33,7 +35,7 @@ interface ReviewRow {
 }
 
 Deno.serve(makePost<Body>('/v1/reviews/list-shop', valid, async ({ sb, body, req }) => {
-  const callerId = await requireUser(req);
+  const callerId = await tryGetUser(req);
   const limit = body.limit ?? 20;
 
   const { data, error } = await sb

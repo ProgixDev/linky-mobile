@@ -293,7 +293,8 @@
     "statsUsers": "Users",
     "statsListings": "Live listings",
     "statsSales": "Completed sales",
-    "statsBookings": "Completed bookings"
+    "statsBookings": "Completed bookings",
+    "guestGreeting": "Welcome to"
   },
   "wallet": {
     "title": "My wallet",
@@ -1846,7 +1847,8 @@
       "slide2Title": "Your home\nis waiting",
       "slide2Sub": "Rent or buy your next home,\nverified and secure.",
       "slide3Title": "Pay safely",
-      "slide3Sub": "Orange Money, MTN or card.\nThe seller is paid after you confirm."
+      "slide3Sub": "Orange Money, MTN or card.\nThe seller is paid after you confirm.",
+      "explore": "Browse without an account"
     },
     "authChoice": {
       "title": "Where are you?",
@@ -2357,5 +2359,22 @@
   },
   "comments": {
     "title": "Comments"
+  },
+  "accountGate": {
+    "title": "Sign in to continue",
+    "body": "Create a free account or sign in to buy, book, message sellers and post your listings.",
+    "create": "Create an account",
+    "signIn": "I already have an account",
+    "later": "Later"
+  },
+  "guestPrompt": {
+    "messages": {
+      "title": "Your messages",
+      "body": "Sign in to chat with sellers and owners."
+    },
+    "profil": {
+      "title": "Your profile",
+      "body": "Sign in to follow your orders, bookings and wallet, or to post a listing."
+    }
   }
 }

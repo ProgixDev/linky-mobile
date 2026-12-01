@@ -28,6 +28,7 @@ import {
   useShopReviews,
 } from '../../src/data/queries';
 import { useAuth } from '../../src/stores/auth';
+import { ensureAccount } from '../../src/components/feedback/BuyerGate';
 import { haptic } from '../../src/lib/haptics';
 import { shareMessage } from '../../src/lib/share';
 import { shopOpenStatus } from '../../src/lib/shopHours';
@@ -75,6 +76,8 @@ export default function ShopRoute() {
     }
     if (isOwnShop) return;
     if (toggleFollow.isPending) return;
+    // Suivre une boutique demande un compte (Apple 5.1.1(v), 2026-12-01).
+    if (!ensureAccount()) return;
     haptic.light();
     toggleFollow.mutate(
       { shopId: shop.id },
@@ -85,6 +88,7 @@ export default function ShopRoute() {
   };
   const onMessagePress = async () => {
     if (!shop?.ownerId || findOrCreate.isPending) return;
+    if (!ensureAccount()) return;
     try {
       haptic.light();
       const r = await findOrCreate.mutateAsync({ recipient_id: shop.ownerId });
