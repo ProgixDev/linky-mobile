@@ -1940,7 +1940,11 @@
     "photoUploadFailed": "Téléversement de la photo échoué.",
     "allowPhotosAdd": "Autorise l'accès aux photos pour ajouter ta photo.",
     "useMyPosition": "Utiliser ma position",
-    "pickCityHelp": "Touchez un point sur la carte ou un marqueur pour choisir votre ville."
+    "pickCityHelp": "Touchez un point sur la carte ou un marqueur pour choisir votre ville.",
+    "locating": "Localisation…",
+    "locateDenied": "Autorise la localisation pour utiliser ta position, ou choisis ta ville sur la carte.",
+    "locateOutside": "Ta position est hors de Guinée : choisis ta ville sur la carte.",
+    "locateFailed": "Position introuvable. Vérifie que la localisation est activée, ou choisis ta ville sur la carte."
   },
   "auth": {
     "phoneTitle": "Votre numéro",

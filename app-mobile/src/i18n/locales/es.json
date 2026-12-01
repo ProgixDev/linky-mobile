@@ -1940,7 +1940,11 @@
     "photoUploadFailed": "Error al subir la foto.",
     "allowPhotosAdd": "Permite el acceso a las fotos para añadir tu imagen.",
     "useMyPosition": "Usar mi ubicación",
-    "pickCityHelp": "Toca un punto del mapa o un marcador para elegir tu ciudad."
+    "pickCityHelp": "Toca un punto del mapa o un marcador para elegir tu ciudad.",
+    "locating": "Localizando…",
+    "locateDenied": "Permite la ubicación para usar tu posición, o elige tu ciudad en el mapa.",
+    "locateOutside": "Tu posición está fuera de Guinea: elige tu ciudad en el mapa.",
+    "locateFailed": "No se encontró tu posición. Comprueba que la ubicación esté activada, o elige tu ciudad en el mapa."
   },
   "auth": {
     "phoneTitle": "Su número",

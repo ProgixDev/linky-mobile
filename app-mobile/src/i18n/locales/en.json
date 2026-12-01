@@ -1940,7 +1940,11 @@
     "photoUploadFailed": "Photo upload failed.",
     "allowPhotosAdd": "Allow access to photos to add your picture.",
     "useMyPosition": "Use my location",
-    "pickCityHelp": "Tap a point on the map or a marker to pick your city."
+    "pickCityHelp": "Tap a point on the map or a marker to pick your city.",
+    "locating": "Locating…",
+    "locateDenied": "Allow location access to use your position, or pick your city on the map.",
+    "locateOutside": "You appear to be outside Guinea: pick your city on the map.",
+    "locateFailed": "Couldn't find your position. Check that location is on, or pick your city on the map."
   },
   "auth": {
     "phoneTitle": "Your phone number",
