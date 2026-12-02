@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import Mapbox, { MapView, Camera, PointAnnotation, type ScreenPointPayload } from '@rnmapbox/maps';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Mapbox, { MapView, Camera, ShapeSource, CircleLayer, SymbolLayer, type ScreenPointPayload } from '@rnmapbox/maps';
 import * as Location from 'expo-location';
-import type { Feature, Point } from 'geojson';
+import type { Feature, FeatureCollection, Point } from 'geojson';
 import { Check, LocateFixed, MapPin } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Text } from '../primitives/Text';
+import { useToast } from '../feedback/Toast';
 import { haptic } from '../../lib/haptics';
 
 // Idempotent — safe to call multiple times. Reads the public token from EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN.
@@ -88,6 +89,13 @@ export const GUINEA_CITIES: GuineaCity[] = [
 const GUINEA_CENTER: [number, number] = [-11.0, 10.0]; // [lng, lat] — Mapbox uses lng-first
 const GUINEA_ZOOM = 5.5;
 
+// La carte reste sur la Guinée (client 2026-12-02 : on la retrouvait centrée sur
+// la Sierra Leone, Freetown et Bo en gros, sans savoir où était sa ville). Un
+// rectangle ne peut pas exclure tous les voisins — la Guinée entoure la Sierra
+// Leone —, mais il empêche de dériver loin, et les NOMS de nos villes, dessinés
+// plus bas, disent maintenant où l'on est.
+const GUINEA_BOUNDS = { sw: [-15.6, 6.9] as [number, number], ne: [-7.3, 12.9] as [number, number] };
+
 // Rough Guinea bounding box (padded). Linky is Guinea-only : if the phone's GPS
 // is OUTSIDE this box (e.g. the dev testing from abroad, or a user near a
 // border), we must NOT strand the map on a foreign view — every tap there would
@@ -113,6 +121,20 @@ function nearestCity(lat: number, lng: number): GuineaCity {
   return best;
 }
 
+// Nos villes, en une seule source native : un point et un NOM chacune. Avant,
+// chaque ville était une petite pastille sans nom (PointAnnotation), perdue au
+// milieu des libellés du fond de carte — on ne savait pas quelle pastille était
+// quelle ville (client 2026-12-02).
+const CITY_FEATURES: FeatureCollection<Point, { name: string }> = {
+  type: 'FeatureCollection',
+  features: GUINEA_CITIES.map((c) => ({
+    type: 'Feature',
+    id: c.name,
+    properties: { name: c.name },
+    geometry: { type: 'Point', coordinates: [c.lng, c.lat] },
+  })),
+};
+
 export function CityMapPicker({
   value,
   onChange,
@@ -127,6 +149,7 @@ export function CityMapPicker({
 }) {
   const { colors, radii } = useTheme();
   const { t } = useTranslation();
+  const toast = useToast();
   // HARD CAP on the map height (client 2026-08-06). The map container is
   // flex:1, which should have let it shrink — but the NATIVE Mapbox view
   // reports a large intrinsic size that flex-shrink doesn't get under, so the
@@ -134,9 +157,10 @@ export function CityMapPicker({
   // the onboarding city step. maxHeight is a hard Yoga constraint applied
   // after flex sizing, so it wins over that intrinsic size. Proportional to
   // the window so small phones keep room for the buttons and big screens
-  // still get a generous map.
+  // still get a generous map. (2026-12-02 : un cran plus bas, pour laisser la
+  // place au bouton « Utiliser ma position » sans repousser les boutons.)
   const { height: winH } = useWindowDimensions();
-  const mapMaxH = Math.max(200, Math.min(380, winH * 0.38));
+  const mapMaxH = Math.max(180, Math.min(340, winH * 0.32));
   const initialRegion = (GUINEA_CITIES.find((c) => c.name === value)?.region ??
     'Conakry') as Region;
   const [activeRegion, setActiveRegion] = useState<Region>(initialRegion);
@@ -157,14 +181,19 @@ export function CityMapPicker({
     }
   }, [activeRegion]);
 
-  // Pan/zoom the map whenever the selected city changes
-  useEffect(() => {
-    if (!selectedCity || !cameraRef.current) return;
-    cameraRef.current.setCamera({
+  const centerOnSelected = (duration: number) => {
+    if (!selectedCity) return;
+    cameraRef.current?.setCamera({
       centerCoordinate: [selectedCity.lng, selectedCity.lat],
       zoomLevel: 8,
-      animationDuration: 600,
+      animationDuration: duration,
     });
+  };
+
+  // Pan/zoom the map whenever the selected city changes
+  useEffect(() => {
+    centerOnSelected(600);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCity]);
 
   const handleSelect = (cityName: string) => {
@@ -185,13 +214,23 @@ export function CityMapPicker({
   // city is already set, and auto-detect must NOT overwrite it (review 2026-07-07).
   const manuallyPicked = useRef(!!value);
   const [locating, setLocating] = useState(false);
-  const detectMyLocation = async (prompt: boolean) => {
+  /**
+   * `explicit` = la personne a touché « Utiliser ma position » (client
+   * 2026-12-02). Dans ce cas on CHOISIT sa ville même si une autre était déjà
+   * sélectionnée — c'est ce qu'elle demande —, et on dit pourquoi quand ce
+   * n'est pas possible au lieu de ne rien faire. La détection automatique à
+   * l'ouverture, elle, reste silencieuse et ne remplace jamais un choix.
+   */
+  const detectMyLocation = async (prompt: boolean, explicit = false) => {
     try {
       setLocating(true);
       const perm = prompt
         ? await Location.requestForegroundPermissionsAsync()
         : await Location.getForegroundPermissionsAsync();
-      if (perm.status !== 'granted') return;
+      if (perm.status !== 'granted') {
+        if (explicit) toast.show(t('onboarding.locateDenied'), 'info');
+        return;
+      }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { latitude, longitude } = pos.coords;
       if (!latitude && !longitude) return;
@@ -204,6 +243,7 @@ export function CityMapPicker({
           zoomLevel: selectedCity ? 8 : GUINEA_ZOOM,
           animationDuration: 600,
         });
+        if (explicit) toast.show(t('onboarding.locateOutside'), 'info');
         return;
       }
       cameraRef.current?.setCamera({
@@ -211,14 +251,20 @@ export function CityMapPicker({
         zoomLevel: 9,
         animationDuration: 600,
       });
-      // Only auto-fill the city if the user hasn't chosen one yet.
-      if (!manuallyPicked.current) {
+      // Auto : only fill the city if the user hasn't chosen one yet.
+      // Explicit : always — that is the whole point of the button.
+      if (explicit || !manuallyPicked.current) {
         const near = nearestCity(latitude, longitude);
+        if (explicit) {
+          manuallyPicked.current = true;
+          haptic.success();
+        }
         onChange(near.name);
         if (near.region !== activeRegion) setActiveRegion(near.region as Region);
       }
     } catch {
-      // GPS off / timeout — silent; manual city pick still works.
+      // GPS off / timeout — silent on the automatic pass; manual city pick still works.
+      if (explicit) toast.show(t('onboarding.locateFailed'), 'danger');
     } finally {
       setLocating(false);
     }
@@ -235,6 +281,7 @@ export function CityMapPicker({
 
   // Mapbox onPress signature: Feature<Point, ScreenPointPayload>. Position is number[]
   // (potentially 3D with elevation), so we runtime-check both coords are present.
+  // Toucher une ville (ou n'importe quel point) choisit la ville la plus proche.
   const handleMapPress = (feature: Feature<Point, ScreenPointPayload>) => {
     const coords = feature.geometry?.coordinates;
     if (!coords || coords.length < 2) return;
@@ -243,6 +290,10 @@ export function CityMapPicker({
     if (typeof lng !== 'number' || typeof lat !== 'number') return;
     handleSelect(nearestCity(lat, lng).name);
   };
+
+  // Expressions Mapbox : la ville choisie en vert et plus grosse, les autres
+  // en or ; son nom toujours affiché, en gras.
+  const isSelected = ['==', ['get', 'name'], value] as const;
 
   return (
     <View style={{ flex: 1, gap: 12 }}>
@@ -266,6 +317,39 @@ export function CityMapPicker({
         </Text>
         <Check size={16} color={colors.primary} strokeWidth={3} />
       </View>
+
+      {/* « Utiliser ma position » — un vrai bouton, nommé (client 2026-12-02).
+          L'ancienne icône ronde au coin de la carte n'était pas reconnue comme
+          telle. Hors de la carte : il marche aussi quand la carte est absente. */}
+      {Platform.OS !== 'web' && (
+        <Pressable
+          onPress={() => void detectMyLocation(true, true)}
+          disabled={locating}
+          accessibilityRole="button"
+          accessibilityLabel={t('onboarding.useMyPosition')}
+          style={({ pressed }) => ({
+            height: 44,
+            borderRadius: 999,
+            borderWidth: 1.5,
+            borderColor: colors.primary,
+            backgroundColor: pressed ? colors.primarySoft : 'transparent',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            opacity: locating ? 0.7 : 1,
+          })}
+        >
+          {locating ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <LocateFixed size={18} color={colors.primary} strokeWidth={2.25} />
+          )}
+          <Text style={{ fontSize: 14.5, fontWeight: '700', color: colors.primary }}>
+            {locating ? t('onboarding.locating') : t('onboarding.useMyPosition')}
+          </Text>
+        </Pressable>
+      )}
 
       {/* Region tabs */}
       <View style={{ height: 36 }}>
@@ -335,8 +419,16 @@ export function CityMapPicker({
         onTouchStart={() => onMapInteraction?.(true)}
         onTouchEnd={() => onMapInteraction?.(false)}
         onTouchCancel={() => onMapInteraction?.(false)}
+        // La carte prend la place QUI RESTE (client 2026-12-02 : sur Samsung,
+        // avec la barre de navigation à trois boutons, « Retour / Continuer »
+        // passaient SOUS cette barre). La vue native Mapbox annonce une taille
+        // propre que flex ne sait pas réduire : la colonne débordait et poussait
+        // les boutons hors de l'écran. Placée en absolu (plus bas), elle ne
+        // compte plus dans le calcul : ce cadre rétrécit jusqu'à minHeight, et
+        // maxHeight garde une carte raisonnable sur les grands écrans.
         style={{
           flex: 1,
+          minHeight: 140,
           maxHeight: mapMaxH,
           borderRadius: radii.lg,
           overflow: 'hidden',
@@ -356,13 +448,16 @@ export function CityMapPicker({
           </View>
         ) : (
           <MapView
-            style={{ flex: 1 }}
+            style={StyleSheet.absoluteFill}
             styleURL="mapbox://styles/mapbox/streets-v12"
             compassEnabled={false}
             scaleBarEnabled={false}
             logoEnabled={false}
             attributionEnabled={false}
             onPress={handleMapPress}
+            // Une fois la carte chargée, on y montre la ville choisie : le
+            // réglage initial de la caméra ne suffit pas toujours à l'ouverture.
+            onDidFinishLoadingMap={() => centerOnSelected(0)}
           >
             <Camera
               ref={cameraRef}
@@ -372,53 +467,53 @@ export function CityMapPicker({
                   : GUINEA_CENTER,
                 zoomLevel: selectedCity ? 8 : GUINEA_ZOOM,
               }}
+              maxBounds={GUINEA_BOUNDS}
+              minZoomLevel={5}
+              maxZoomLevel={13}
             />
-            {GUINEA_CITIES.map((c) => (
-              <PointAnnotation
-                key={c.name}
-                id={c.name}
-                coordinate={[c.lng, c.lat]}
-                onSelected={() => handleSelect(c.name)}
-              >
-                <View
-                  style={{
-                    width: c.name === value ? 18 : 12,
-                    height: c.name === value ? 18 : 12,
-                    borderRadius: 999,
-                    backgroundColor: c.name === value ? colors.primary : colors.accent,
-                    borderWidth: 2,
-                    borderColor: '#fff',
-                  }}
-                />
-              </PointAnnotation>
-            ))}
+            <ShapeSource id="linky-cities" shape={CITY_FEATURES}>
+              <CircleLayer
+                id="linky-city-dots"
+                style={{
+                  circleRadius: ['case', isSelected, 9, 6],
+                  circleColor: ['case', isSelected, colors.primary, colors.accent],
+                  circleStrokeWidth: 2,
+                  circleStrokeColor: '#FFFFFF',
+                }}
+              />
+              {/* Les noms des villes. Ceux qui se chevauchent (les communes de
+                  Conakry) n'apparaissent qu'en zoomant ; celui de la ville
+                  choisie, lui, est toujours là (calque suivant). */}
+              <SymbolLayer
+                id="linky-city-names"
+                filter={['!=', ['get', 'name'], value]}
+                style={{
+                  textField: ['get', 'name'],
+                  textSize: 12,
+                  textAnchor: 'top',
+                  textOffset: [0, 0.9],
+                  textColor: '#0E1311',
+                  textHaloColor: '#FFFFFF',
+                  textHaloWidth: 1.5,
+                }}
+              />
+              <SymbolLayer
+                id="linky-city-selected-name"
+                filter={['==', ['get', 'name'], value]}
+                style={{
+                  textField: ['get', 'name'],
+                  textSize: 14,
+                  textAnchor: 'top',
+                  textOffset: [0, 1],
+                  textColor: colors.primaryDeep,
+                  textHaloColor: '#FFFFFF',
+                  textHaloWidth: 2,
+                  textAllowOverlap: true,
+                  textIgnorePlacement: true,
+                }}
+              />
+            </ShapeSource>
           </MapView>
-        )}
-
-        {/* Locate-me — re-trigger the request (e.g. after a first refusal) and
-            recenter on the user. */}
-        {HAS_MAPBOX_TOKEN && Platform.OS !== 'web' && (
-          <Pressable
-            onPress={() => void detectMyLocation(true)}
-            disabled={locating}
-            accessibilityLabel={t('onboarding.useMyPosition')}
-            style={{
-              position: 'absolute',
-              bottom: 12,
-              right: 12,
-              width: 44,
-              height: 44,
-              borderRadius: 999,
-              backgroundColor: colors.card,
-              borderWidth: 1,
-              borderColor: colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: locating ? 0.5 : 1,
-            }}
-          >
-            <LocateFixed size={20} color={colors.primary} strokeWidth={2} />
-          </Pressable>
         )}
       </View>
 

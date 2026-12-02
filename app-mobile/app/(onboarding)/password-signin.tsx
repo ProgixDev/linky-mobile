@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { finishAuthFlow } from '../../src/lib/finishAuthFlow';
 import { ArrowLeft, Eye, EyeOff, Lock, Mail, Phone } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../src/theme/ThemeProvider';
@@ -22,6 +23,7 @@ import { clearSignupRegion } from '../../src/lib/signupRegion';
 // design (server-side), so a wrong email/no-password account gets the exact
 // same generic error as a wrong password — this screen never distinguishes.
 export default function PasswordSigninRoute() {
+  const navigation = useNavigation();
   const { colors } = useTheme();
   const { t } = useTranslation();
   // Le meme ecran sert les deux canaux : on se connecte avec celui de son
@@ -112,7 +114,7 @@ export default function PasswordSigninRoute() {
       clearSignupRegion();
       completeOnboarding();
       haptic.success();
-      router.replace('/(tabs)');
+      finishAuthFlow(navigation);
     } catch (e: unknown) {
       haptic.error();
       // Identifiants refuses : on remplace le message generique du serveur par

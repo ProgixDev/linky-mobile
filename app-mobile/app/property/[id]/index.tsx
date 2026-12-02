@@ -34,7 +34,7 @@ import { haptic } from '../../../src/lib/haptics';
 import { shareMessage } from '../../../src/lib/share';
 
 export default function PropertyDetailRoute() {
-  const { requireBuyer } = useBuyerGate();
+  const { requireBuyer, requireAccount } = useBuyerGate();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, radii } = useTheme();
   // LIVE carousel width (capped to the 500 content column). A static module
@@ -87,6 +87,8 @@ export default function PropertyDetailRoute() {
 
   async function onChatPress() {
     if (!prop?.ownerId || !prop?.id) return;
+    // Écrire au propriétaire demande un compte (Apple 5.1.1(v), 2026-12-01).
+    if (!requireAccount()) return;
     haptic.light();
     try {
       const r = await findOrCreate.mutateAsync({
@@ -105,6 +107,7 @@ export default function PropertyDetailRoute() {
   // edit before sending. Reuses the same pinned-listing chat as Contacter.
   async function onNegotiatePress() {
     if (!prop?.ownerId || !prop?.id) return;
+    if (!requireAccount()) return;
     haptic.light();
     try {
       const r = await findOrCreate.mutateAsync({
@@ -234,6 +237,7 @@ export default function PropertyDetailRoute() {
                   variant="secondary"
                   size={36}
                   onPress={() => {
+                    if (!requireAccount()) return;
                     haptic.light();
                     toggleFav(prop.id);
                   }}

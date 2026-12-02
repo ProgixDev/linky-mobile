@@ -18,13 +18,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useIsFocused } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { NetworkStateType, addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
-import { HOME_HERO_AUTOPLAY_ENABLED } from '../../lib/flags';
+import { HOME_HERO_AUTOPLAY_ENABLED, HOME_HERO_VIDEO_ENABLED } from '../../lib/flags';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { ArrowRight, CalendarCheck, Play, ShoppingBag, Store, Users } from 'lucide-react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient as SvgLinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Text } from '../primitives/Text';
 import { haptic } from '../../lib/haptics';
+import { ensureAccount } from '../feedback/BuyerGate';
 import { formatGNF } from '../../lib/format';
 import { priceWithFeeGnf } from '../../lib/fees';
 import { canBuy, listingScope, type ListingScope } from '../../lib/persona';
@@ -274,7 +275,8 @@ function promoSlide(p: HomePromo): VideoSlide {
     subtitleA11y: subtitle,
     subtitleGold: false,
     poster: p.posterUrl,
-    video: p.videoUrl,
+    // iOS : affiche seule, voir HOME_HERO_VIDEO_ENABLED (src/lib/flags.ts).
+    video: HOME_HERO_VIDEO_ENABLED ? p.videoUrl : null,
     onOpen,
   };
 }
@@ -304,7 +306,7 @@ function listingVideoSlide(d: DiscoverItem, labels: ListingLabels): VideoSlide |
       subtitleA11y: price,
       subtitleGold: true,
       poster: p.photos?.[0] ?? null,
-      video: p.videoUrl ?? null,
+      video: HOME_HERO_VIDEO_ENABLED ? (p.videoUrl ?? null) : null,
       onOpen: () => router.push(`/product/${p.id}`),
     };
   }
@@ -320,7 +322,7 @@ function listingVideoSlide(d: DiscoverItem, labels: ListingLabels): VideoSlide |
     subtitleA11y: price + (rent ? ' ' + (p.perMonth ? labels.perMonthA11y : labels.perDayA11y) : ''),
     subtitleGold: true,
     poster: p.photos?.[0] ?? null,
-    video: p.videoUrl ?? null,
+    video: HOME_HERO_VIDEO_ENABLED ? (p.videoUrl ?? null) : null,
     onOpen: () => router.push(`/property/${p.id}`),
   };
 }
@@ -343,6 +345,8 @@ function sameKeys(a: { key: string }[], b: { key: string }[]): boolean {
 
 function openPublish() {
   haptic.light();
+  // Publier demande un compte : le visiteur sans compte voit « Connecte-toi ».
+  if (!ensureAccount()) return;
   // /create ne propose que ce que le rôle permet, et invite un simple acheteur
   // à activer un rôle : un seul point d'entrée, la règle reste au même endroit.
   router.push('/create');

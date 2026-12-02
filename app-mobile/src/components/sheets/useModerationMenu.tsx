@@ -5,6 +5,7 @@ import { ReportSheet } from './ReportSheet';
 import { useToast } from '../feedback/Toast';
 import { toToastMessage } from '../../lib/api';
 import { useBlockUser, type ReportTargetKind } from '../../data/queries/moderation';
+import { ensureAccount } from '../feedback/BuyerGate';
 
 /**
  * Le menu « Signaler / Bloquer », partagé par toutes les surfaces qui portent du
@@ -62,6 +63,9 @@ export function useModerationMenu() {
     targetId: string;
     blockeeId?: string | null;
   }) => {
+    // Signaler et bloquer sont liés à un compte (Apple 5.1.1(v), 2026-12-01) :
+    // le visiteur sans compte voit la feuille « Connecte-toi » à la place.
+    if (!ensureAccount()) return;
     const buttons: Parameters<typeof Alert.alert>[2] = [
       { text: t('common.cancel'), style: 'cancel' },
       {

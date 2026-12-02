@@ -29,6 +29,7 @@ import { ProductCard } from '../../src/components/lists/ProductCard';
 import { PropertyCard } from '../../src/components/lists/PropertyCard';
 import { ProductCardSkeleton } from '../../src/components/primitives/Skeleton';
 import { haptic } from '../../src/lib/haptics';
+import { ensureAccount } from '../../src/components/feedback/BuyerGate';
 import { listingScope } from '../../src/lib/persona';
 import { useAuth } from '../../src/stores/auth';
 import { HeaderActions } from '../../src/components/nav/HeaderActions';
@@ -120,6 +121,8 @@ function ProHome({ isSeller, isAgent }: { isSeller: boolean; isAgent: boolean })
           <Pressable
             onPress={() => {
               haptic.light();
+              // Visiteur sans compte : feuille « Connecte-toi » (Apple 5.1.1(v)).
+              if (!ensureAccount()) return;
               router.push('/notifications');
             }}
             style={{
@@ -262,7 +265,10 @@ function BuyerHome() {
     }
   }, [qc]);
 
-  const firstName = (user?.display_name ?? t('home.fallbackName')).split(' ')[0];
+  // Visiteur sans compte (Apple 5.1.1(v), 2026-12-01) : « Bienvenue sur Linky »
+  // plutôt que « Bienvenue, Vous ».
+  const isGuest = !user;
+  const firstName = isGuest ? 'Linky' : (user?.display_name ?? t('home.fallbackName')).split(' ')[0];
   // Les trois dernieres pastilles (Location / Vente / Terrains) menent a
   // l'onglet Immobilier et les cinq premieres aux articles : une grille non
   // filtree offrirait une porte d'entree vers ce qu'on vient de masquer
@@ -311,7 +317,7 @@ function BuyerHome() {
                 fontWeight: '500',
               }}
             >
-              {t('home.greeting')}
+              {isGuest ? t('home.guestGreeting') : t('home.greeting')}
             </Text>
             {/* Icone de marque plutot qu'un emoji 👋 : l'emoji est rendu par la
                 police systeme, donc son style change d'un telephone a l'autre et

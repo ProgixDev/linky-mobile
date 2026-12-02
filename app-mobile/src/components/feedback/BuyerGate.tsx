@@ -26,7 +26,14 @@
 // premier écran ajouté — le bouton redeviendrait silencieusement ouvert. Ici,
 // `requireBuyer()` suffit : la feuille est déjà montée à la racine, comme le
 // Toast.
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+//
+// LE VERROU « COMPTE » (Apple 5.1.1(v), 2026-12-01). On peut désormais
+// parcourir Linky sans compte (« Explorer sans compte »). Le compte n'est
+// demandé qu'au geste qui en a besoin, par la même mécanique : `requireAccount()`
+// pour écrire, publier, suivre, signaler, mettre en favori… et `requireBuyer()`
+// le vérifie AVANT le rôle — un visiteur qui touche « Commander » voit
+// « Connecte-toi », pas « Active le mode Acheteur ».
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +47,17 @@ import { useAuth } from '../../stores/auth';
 import { canBuy } from '../../lib/persona';
 
 interface BuyerGateValue {
+  /**
+   * À appeler AVANT toute action liée à un compte qui n'engage pas d'argent :
+   * écrire à un vendeur, publier, suivre une boutique, mettre en favori,
+   * commenter, signaler, bloquer…
+   *
+   * Rend `true` si quelqu'un est connecté. Sinon ouvre la feuille
+   * « Connecte-toi pour continuer » et rend `false`.
+   *
+   *   onPress={() => { if (!requireAccount()) return; ...suite... }}
+   */
+  requireAccount: () => boolean;
   /**
    * À appeler AVANT toute action qui engage de l'argent : commander, payer,
    * louer, réserver une visite.
@@ -55,8 +73,36 @@ interface BuyerGateValue {
 
 const BuyerGateContext = createContext<BuyerGateValue | null>(null);
 
+// Même verrou, appelable HORS d'un composant (une fonction de module comme
+// `openPublish` du carrousel ne peut pas utiliser de hook). Le fournisseur,
+// monté une seule fois à la racine, y branche l'ouverture de sa feuille.
+let openAccountSheet: (() => void) | null = null;
+
+/** Version impérative de `requireAccount()`. */
+export function ensureAccount(): boolean {
+  if (useAuth.getState().authUserId) return true;
+  haptic.light();
+  openAccountSheet?.();
+  return false;
+}
+
 export function BuyerGateProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  const requireAccount = useCallback(() => {
+    if (useAuth.getState().authUserId) return true;
+    haptic.light();
+    setAccountOpen(true);
+    return false;
+  }, []);
+
+  useEffect(() => {
+    openAccountSheet = () => setAccountOpen(true);
+    return () => {
+      openAccountSheet = null;
+    };
+  }, []);
 
   // Les rôles sont lus au MOMENT DU CLIC via getState(), pas par un abonnement.
   // Deux raisons : l'identité de `requireBuyer` reste stable, donc le contexte
@@ -64,13 +110,16 @@ export function BuyerGateProvider({ children }: { children: ReactNode }) {
   // la valeur lue est forcément la plus fraîche, y compris juste après un
   // aller-retour par « Mes rôles ».
   const requireBuyer = useCallback(() => {
+    // Un visiteur sans compte n'a pas de rôle à activer : on lui propose
+    // d'abord de se connecter.
+    if (!requireAccount()) return false;
     if (canBuy(useAuth.getState().roles)) return true;
     haptic.light();
     setOpen(true);
     return false;
-  }, []);
+  }, [requireAccount]);
 
-  const value = useMemo(() => ({ requireBuyer }), [requireBuyer]);
+  const value = useMemo(() => ({ requireBuyer, requireAccount }), [requireBuyer, requireAccount]);
 
   return (
     <BuyerGateContext.Provider value={value}>
@@ -88,6 +137,9 @@ export function BuyerGateProvider({ children }: { children: ReactNode }) {
           `Sheet` ne rend meme rien tant qu'elle est fermee. */}
       <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
         <BuyerGateSheet open={open} onClose={() => setOpen(false)} />
+      </View>
+      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <AccountGateSheet open={accountOpen} onClose={() => setAccountOpen(false)} />
       </View>
     </BuyerGateContext.Provider>
   );
@@ -155,3 +207,65 @@ function BuyerGateSheet({ open, onClose }: { open: boolean; onClose: () => void 
     </Sheet>
   );
 }
+
+/** « Connecte-toi pour continuer » — la feuille du visiteur sans compte. */
+function AccountGateSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { colors, radii } = useTheme();
+  const { t } = useTranslation();
+
+  const go = (login: boolean) => {
+    haptic.light();
+    // La fin du parcours ramènera le visiteur ICI (fiche, onglet…), connecté :
+    // voir src/lib/finishAuthFlow.ts.
+    useAuth.getState().setReturnAfterAuth(true);
+    // On ferme AVANT de naviguer (même piège Android que plus haut).
+    onClose();
+    router.push(login ? '/(onboarding)/auth-choice?mode=login' : '/(onboarding)/auth-choice');
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} reserveTabBar={false} fitContent>
+      <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
+        <View
+          style={{
+            width: 52,
+            height: 52,
+            borderRadius: radii.lg,
+            backgroundColor: colors.primarySoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: 14,
+          }}
+        >
+          <I.user size={24} color={colors.primaryDeep} />
+        </View>
+        <Text variant="titleM" style={{ marginBottom: 6 }}>
+          {t('accountGate.title')}
+        </Text>
+        <Text variant="bodyM" tone="muted" style={{ letterSpacing: 0, lineHeight: 21, marginBottom: 20 }}>
+          {t('accountGate.body')}
+        </Text>
+
+        <View style={{ gap: 10 }}>
+          <Button variant="dark" size="lg" block label={t('accountGate.create')} onPress={() => go(false)} />
+          <Button variant="outline" size="lg" block label={t('accountGate.signIn')} onPress={() => go(true)} />
+        </View>
+
+        <Pressable
+          onPress={() => {
+            haptic.light();
+            onClose();
+          }}
+          style={{ marginTop: 8, paddingVertical: 12, alignItems: 'center' }}
+          accessibilityRole="button"
+        >
+          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.textMuted }}>
+            {t('accountGate.later')}
+          </Text>
+        </Pressable>
+      </View>
+    </Sheet>
+  );
+}
+
+export const useAccountGate = useBuyerGate;

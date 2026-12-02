@@ -10,7 +10,8 @@
 //   - all sessions deleted (refresh dies now; access token dies at its TTL),
 //   - push tokens deleted,
 //   - active listings paused, money-free bookings and pending visit requests
-//     cancelled.
+//     cancelled,
+//   - livreur application anonymised, profile/face photos removed from storage.
 //
 // Money guards — deletion is REFUSED (409) while value is still in motion:
 //   - non-zero wallet balance (withdraw first),
@@ -140,6 +141,14 @@ Deno.serve(makePost<Body>('/v1/account/delete', valid, async ({ sb, req }) => {
       .is('stripe_pi_id', null));
   await del('visit_requests', (q) => q.update({ status: 'cancelled' }).eq('buyer_id', userId).eq('status', 'pending'));
 
+  // Livreur (Dépose) application file: name, city, vehicle, face photo and
+  // answers are personal data the public deletion pages promise to erase
+  // (Play rejected Dépose 2026-11-21 on that page). The row itself stays, with
+  // its approved/rejected status, as the audit trail of the admin decision.
+  await del('livreur_applications', (q) =>
+    q.update({ full_name: 'Compte supprimé', city: '', id_photo_url: null, answers: {} })
+      .eq('user_id', userId));
+
   if (cleanups.length > 0) {
     console.error('[delete-account] cleanup failures:', JSON.stringify(cleanups.map((c) => c.table)), cleanups[0].error);
     throwApi('INTERNAL_ERROR', 500, 'Suppression impossible pour le moment. Réessaie.');
@@ -147,9 +156,26 @@ Deno.serve(makePost<Body>('/v1/account/delete', valid, async ({ sb, req }) => {
 
   const { error: eUp } = await sb
     .from('users')
-    .update({ status: 'deleted', display_name: 'Compte supprimé', avatar_url: null })
+    .update({ status: 'deleted', display_name: 'Compte supprimé', avatar_url: null, is_online: false })
     .eq('id', userId);
   if (eUp) { console.error('[delete-account] user update:', eUp); throwApi('INTERNAL_ERROR', 500, 'Erreur base de données'); }
+
+  // Profile photos (Linky avatar, Dépose face photo) live in the public
+  // `avatars` bucket under avatars/<user_id>/ — unlinking the URL above is not
+  // enough, the file stays reachable. Best-effort AFTER the account is severed:
+  // a storage hiccup must never leave someone unable to delete their account.
+  try {
+    const folder = `avatars/${userId}`;
+    const { data: files, error: eList } = await sb.storage.from('avatars').list(folder, { limit: 1000 });
+    if (eList) throw eList;
+    const paths = (files ?? []).map((f: { name: string }) => `${folder}/${f.name}`);
+    if (paths.length > 0) {
+      const { error: eRm } = await sb.storage.from('avatars').remove(paths);
+      if (eRm) throw eRm;
+    }
+  } catch (e) {
+    console.error(`[delete-account] avatar cleanup for ${userId}:`, e);
+  }
 
   console.log(`[delete-account] user ${userId} soft-deleted`);
   return { body: { deleted: true } };

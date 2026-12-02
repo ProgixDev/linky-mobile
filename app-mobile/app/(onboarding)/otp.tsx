@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
+import { finishAuthFlow } from '../../src/lib/finishAuthFlow';
 import { ArrowLeft, RefreshCw } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../src/theme/ThemeProvider';
@@ -95,6 +96,7 @@ function OtpCells({
 }
 
 export default function OtpRoute() {
+  const navigation = useNavigation();
   const { colors } = useTheme();
   const { t } = useTranslation();
   const channel = useAuth((s) => s.channel);
@@ -194,7 +196,7 @@ export default function OtpRoute() {
           // got far enough to use them.
           completeOnboarding();
           toast.show(t('onboarding.otp.welcomeBack'), 'success');
-          router.replace('/(tabs)');
+          finishAuthFlow(navigation);
         } else {
           router.push('/(onboarding)/profile-setup');
         }

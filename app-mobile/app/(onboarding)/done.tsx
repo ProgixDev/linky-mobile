@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
+import { finishAuthFlow } from '../../src/lib/finishAuthFlow';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +15,7 @@ import { haptic } from '../../src/lib/haptics';
 const CONFETTI = Array.from({ length: 24 }, (_, i) => i);
 
 export default function OnboardingDoneRoute() {
+  const navigation = useNavigation();
   const { colors } = useTheme();
   const { t } = useTranslation();
   const complete = useAuth((s) => s.completeOnboarding);
@@ -82,7 +84,7 @@ export default function OnboardingDoneRoute() {
             label={t('onboarding.done.discover')}
             onPress={() => {
               complete();
-              router.replace('/(tabs)');
+              finishAuthFlow(navigation);
             }}
           />
           <Button
@@ -92,6 +94,9 @@ export default function OnboardingDoneRoute() {
             label={t('onboarding.done.kyc')}
             onPress={() => {
               complete();
+              // Vers la vérification d'identité : le retour automatique d'un
+              // visiteur vers sa fiche n'a plus lieu d'être.
+              useAuth.getState().setReturnAfterAuth(false);
               router.replace('/kyc/intro');
             }}
           />

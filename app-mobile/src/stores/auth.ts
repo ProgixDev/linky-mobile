@@ -47,6 +47,17 @@ interface AuthState {
    *  champs pendingX, il n'est jamais ecrit dans MMKV. Efface des que la session
    *  est ouverte. */
   pendingPassword: string | null;
+  /** Visiteur sans compte (« Explorer sans compte »). Apple 5.1.1(v),
+   *  2026-12-01 : parcourir les annonces ne doit pas exiger de compte ; seules
+   *  les actions liées à un compte (commander, écrire, publier…) le demandent,
+   *  via la feuille « Connecte-toi » de AccountGate. Persisté : un visiteur qui
+   *  rouvre l'app retombe sur les onglets, pas sur « Bienvenue ». */
+  isGuest: boolean;
+  /** Mis à vrai quand la connexion part de la feuille « Connecte-toi » : la fin
+   *  du parcours referme alors simplement l'inscription et ramène le visiteur
+   *  sur l'écran qu'il regardait (fiche, onglet…), au lieu d'empiler un second
+   *  jeu d'onglets par-dessus. En mémoire seule. */
+  returnAfterAuth: boolean;
   roles: UserRole[];
   setChannel: (c: AuthChannel) => void;
   setPendingPhone: (p: string) => void;
@@ -61,6 +72,9 @@ interface AuthState {
   signIn: (user: AuthUser) => void;
   signOut: () => Promise<void>;
   completeOnboarding: (roles?: UserRole[]) => void;
+  /** « Explorer sans compte » : ouvre les onglets sans session. */
+  enterGuest: () => void;
+  setReturnAfterAuth: (v: boolean) => void;
 }
 
 const initialDone = storage.getBoolean(STORAGE_KEYS.onboardingDone) ?? false;
@@ -113,6 +127,9 @@ export const useAuth = create<AuthState>((set) => ({
   pendingDelivery: null,
   pendingResetIntent: false,
   pendingPassword: null,
+  // Un compte connecté n'est jamais « visiteur », même si le drapeau traîne.
+  isGuest: !(initialDone && initialUserId) && (storage.getBoolean(STORAGE_KEYS.guestBrowsing) ?? false),
+  returnAfterAuth: false,
   roles: loadRoles(),
   setChannel: (channel) => set({ channel }),
   setPendingPhone: (pendingPhone) => set({ pendingPhone }),
@@ -191,6 +208,9 @@ export const useAuth = create<AuthState>((set) => ({
     storage.remove(STORAGE_KEYS.authUserJson);
     storage.remove(STORAGE_KEYS.roles);
     storage.set(STORAGE_KEYS.onboardingDone, false);
+    // Après une déconnexion on revient sur « Bienvenue » : c'est là que se
+    // choisit de nouveau « Explorer sans compte ».
+    storage.remove(STORAGE_KEYS.guestBrowsing);
     useCart.getState().clear();
     // Per-ACCOUNT data that happens to live in per-DEVICE stores. Without this
     // a brand-new account inherits the previous user's hearts and hidden
@@ -223,6 +243,8 @@ export const useAuth = create<AuthState>((set) => ({
       pendingPhone: '+224 622 55 12 88',
       pendingEmail: '',
       roles: ['buyer'],
+      isGuest: false,
+      returnAfterAuth: false,
     });
   },
   completeOnboarding: (roles) => {
@@ -233,12 +255,19 @@ export const useAuth = create<AuthState>((set) => ({
     const persistedId = storage.getString(STORAGE_KEYS.currentUserId);
     if (!persistedId) return;
     storage.set(STORAGE_KEYS.onboardingDone, true);
+    // Le visiteur a désormais un vrai compte.
+    storage.remove(STORAGE_KEYS.guestBrowsing);
     const user = loadAuthUser();
     if (roles && roles.length > 0) {
       saveRoles(roles);
-      set({ isOnboarded: true, user, authUserId: persistedId, roles });
+      set({ isOnboarded: true, user, authUserId: persistedId, roles, isGuest: false });
     } else {
-      set({ isOnboarded: true, user, authUserId: persistedId });
+      set({ isOnboarded: true, user, authUserId: persistedId, isGuest: false });
     }
   },
+  enterGuest: () => {
+    storage.set(STORAGE_KEYS.guestBrowsing, true);
+    set({ isGuest: true });
+  },
+  setReturnAfterAuth: (returnAfterAuth) => set({ returnAfterAuth }),
 }));

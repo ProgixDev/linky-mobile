@@ -293,7 +293,8 @@
     "statsUsers": "Utilisateurs",
     "statsListings": "Annonces en ligne",
     "statsSales": "Ventes réalisées",
-    "statsBookings": "Réservations réalisées"
+    "statsBookings": "Réservations réalisées",
+    "guestGreeting": "Bienvenue sur"
   },
   "wallet": {
     "title": "Mon portefeuille",
@@ -1846,7 +1847,8 @@
       "slide2Title": "Votre maison\nvous attend",
       "slide2Sub": "Louez ou achetez votre prochain logement,\nvérifié et sécurisé.",
       "slide3Title": "Payez en\nsécurité",
-      "slide3Sub": "Orange Money, MTN ou carte.\nLe vendeur est payé après votre confirmation."
+      "slide3Sub": "Orange Money, MTN ou carte.\nLe vendeur est payé après votre confirmation.",
+      "explore": "Explorer sans compte"
     },
     "authChoice": {
       "title": "Vous êtes où ?",
@@ -1938,7 +1940,11 @@
     "photoUploadFailed": "Téléversement de la photo échoué.",
     "allowPhotosAdd": "Autorise l'accès aux photos pour ajouter ta photo.",
     "useMyPosition": "Utiliser ma position",
-    "pickCityHelp": "Touchez un point sur la carte ou un marqueur pour choisir votre ville."
+    "pickCityHelp": "Touchez un point sur la carte ou un marqueur pour choisir votre ville.",
+    "locating": "Localisation…",
+    "locateDenied": "Autorise la localisation pour utiliser ta position, ou choisis ta ville sur la carte.",
+    "locateOutside": "Ta position est hors de Guinée : choisis ta ville sur la carte.",
+    "locateFailed": "Position introuvable. Vérifie que la localisation est activée, ou choisis ta ville sur la carte."
   },
   "auth": {
     "phoneTitle": "Votre numéro",
@@ -2357,5 +2363,22 @@
   },
   "comments": {
     "title": "Commentaires"
+  },
+  "accountGate": {
+    "title": "Connecte-toi pour continuer",
+    "body": "Crée ton compte gratuitement ou connecte-toi pour acheter, réserver, écrire aux vendeurs et publier tes annonces.",
+    "create": "Créer un compte",
+    "signIn": "J'ai déjà un compte",
+    "later": "Plus tard"
+  },
+  "guestPrompt": {
+    "messages": {
+      "title": "Tes messages",
+      "body": "Connecte-toi pour discuter avec les vendeurs et les propriétaires."
+    },
+    "profil": {
+      "title": "Ton profil",
+      "body": "Connecte-toi pour suivre tes commandes, tes réservations et ton portefeuille, ou pour publier une annonce."
+    }
   }
 }

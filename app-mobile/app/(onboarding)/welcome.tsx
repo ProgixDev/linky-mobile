@@ -10,6 +10,7 @@ import { Text } from '../../src/components/primitives/Text';
 import { Button } from '../../src/components/primitives/Button';
 import { PageDots } from '../../src/components/primitives/ProgressDots';
 import { welcomeHeroes } from '../../src/data/photos';
+import { useAuth } from '../../src/stores/auth';
 
 const HERO_RATIO = 0.55;
 const CURVE_HEIGHT = 36;
@@ -195,6 +196,19 @@ export default function WelcomeRoute() {
             block
             label={t('onboarding.welcome.haveAccount')}
             onPress={() => router.push('/(onboarding)/auth-choice?mode=login')}
+          />
+          {/* Apple 5.1.1(v), 2026-12-01 : parcourir les annonces ne doit pas
+              exiger de compte. Le compte n'est demandé qu'au moment d'une
+              action qui en a besoin (feuille « Connecte-toi », AccountGate). */}
+          <Button
+            variant="ghost"
+            size="lg"
+            block
+            label={t('onboarding.welcome.explore')}
+            onPress={() => {
+              useAuth.getState().enterGuest();
+              router.replace('/(tabs)');
+            }}
           />
         </View>
       </View>

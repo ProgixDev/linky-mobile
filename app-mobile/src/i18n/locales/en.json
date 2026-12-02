@@ -293,7 +293,8 @@
     "statsUsers": "Users",
     "statsListings": "Live listings",
     "statsSales": "Completed sales",
-    "statsBookings": "Completed bookings"
+    "statsBookings": "Completed bookings",
+    "guestGreeting": "Welcome to"
   },
   "wallet": {
     "title": "My wallet",
@@ -1846,7 +1847,8 @@
       "slide2Title": "Your home\nis waiting",
       "slide2Sub": "Rent or buy your next home,\nverified and secure.",
       "slide3Title": "Pay safely",
-      "slide3Sub": "Orange Money, MTN or card.\nThe seller is paid after you confirm."
+      "slide3Sub": "Orange Money, MTN or card.\nThe seller is paid after you confirm.",
+      "explore": "Browse without an account"
     },
     "authChoice": {
       "title": "Where are you?",
@@ -1938,7 +1940,11 @@
     "photoUploadFailed": "Photo upload failed.",
     "allowPhotosAdd": "Allow access to photos to add your picture.",
     "useMyPosition": "Use my location",
-    "pickCityHelp": "Tap a point on the map or a marker to pick your city."
+    "pickCityHelp": "Tap a point on the map or a marker to pick your city.",
+    "locating": "Locating…",
+    "locateDenied": "Allow location access to use your position, or pick your city on the map.",
+    "locateOutside": "You appear to be outside Guinea: pick your city on the map.",
+    "locateFailed": "Couldn't find your position. Check that location is on, or pick your city on the map."
   },
   "auth": {
     "phoneTitle": "Your phone number",
@@ -2357,5 +2363,22 @@
   },
   "comments": {
     "title": "Comments"
+  },
+  "accountGate": {
+    "title": "Sign in to continue",
+    "body": "Create a free account or sign in to buy, book, message sellers and post your listings.",
+    "create": "Create an account",
+    "signIn": "I already have an account",
+    "later": "Later"
+  },
+  "guestPrompt": {
+    "messages": {
+      "title": "Your messages",
+      "body": "Sign in to chat with sellers and owners."
+    },
+    "profil": {
+      "title": "Your profile",
+      "body": "Sign in to follow your orders, bookings and wallet, or to post a listing."
+    }
   }
 }

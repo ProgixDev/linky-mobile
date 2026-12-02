@@ -73,7 +73,7 @@ export default function ProductDetailRoute() {
   }, [id]);
   const addToCart = useCart((s) => s.add);
   const replaceCart = useCart((s) => s.replaceWith);
-  const { requireBuyer } = useBuyerGate();
+  const { requireBuyer, requireAccount } = useBuyerGate();
   // Declare AVANT le retour anticipe de la ligne 97 : un hook ne peut pas etre
   // appele conditionnellement. Tant que le produit charge, la garde porte sur
   // un identifiant vide et laisse passer — sans effet, l'ecran n'est pas rendu.
@@ -105,6 +105,8 @@ export default function ProductDetailRoute() {
 
   async function onChatPress() {
     if (!shop?.ownerId || !product?.id) return;
+    // Écrire au vendeur demande un compte (Apple 5.1.1(v), 2026-12-01).
+    if (!requireAccount()) return;
     haptic.light();
     try {
       const r = await findOrCreate.mutateAsync({
@@ -223,6 +225,7 @@ export default function ProductDetailRoute() {
                 )}
                 <CircleButton
                   onPress={() => {
+                    if (!requireAccount()) return;
                     haptic.light();
                     toggleFav(product.id);
                     toggleFavorite.mutate(product.id);

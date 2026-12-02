@@ -28,6 +28,7 @@ import { formatGNF, formatEUR, formatDistance } from '../../lib/format';
 import { priceWithFeeGnf } from '../../lib/fees';
 import { gnfToEur } from '../../lib/currency';
 import { haptic } from '../../lib/haptics';
+import { ensureAccount } from '../feedback/BuyerGate';
 import { shareMessage } from '../../lib/share';
 import { useFavorites } from '../../stores/favorites';
 import { useHiddenListings } from '../../stores/hiddenListings';
@@ -146,6 +147,9 @@ export function DiscoverCard({
     // animates instantly below so this reads as a single fluid gesture, not
     // a delay.
     if (toggleProductFav.isPending || togglePropertyFav.isPending) return;
+    // Aimer une annonce demande un compte (Apple 5.1.1(v), 2026-12-01) — le
+    // double-tap passe aussi par ici.
+    if (!ensureAccount()) return;
     haptic.light();
     const previous = isFav;
     const willFavorite = !previous;

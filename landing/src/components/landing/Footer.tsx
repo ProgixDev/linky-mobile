@@ -37,6 +37,7 @@ const LINKS: { title: string; items: { label: string; href: string }[] }[] = [
       { label: 'Mentions légales', href: '/legal/notices' },
       { label: 'Cookies', href: '/legal/cookies' },
       { label: 'Suppression de compte', href: '/legal/suppression-compte' },
+      { label: 'Suppression de compte Dépose', href: '/legal/suppression-compte-depose' },
     ],
   },
 ];

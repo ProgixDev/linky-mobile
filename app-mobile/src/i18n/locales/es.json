@@ -293,7 +293,8 @@
     "statsUsers": "Usuarios",
     "statsListings": "Anuncios publicados",
     "statsSales": "Ventas realizadas",
-    "statsBookings": "Reservas realizadas"
+    "statsBookings": "Reservas realizadas",
+    "guestGreeting": "Bienvenido a"
   },
   "wallet": {
     "title": "Mi monedero",
@@ -1846,7 +1847,8 @@
       "slide2Title": "Su casa\nle espera",
       "slide2Sub": "Alquile o compre su próxima vivienda,\nverificada y segura.",
       "slide3Title": "Pague con\nseguridad",
-      "slide3Sub": "Orange Money, MTN o tarjeta.\nEl vendedor cobra después de su confirmación."
+      "slide3Sub": "Orange Money, MTN o tarjeta.\nEl vendedor cobra después de su confirmación.",
+      "explore": "Explorar sin cuenta"
     },
     "authChoice": {
       "title": "¿Dónde está?",
@@ -1938,7 +1940,11 @@
     "photoUploadFailed": "Error al subir la foto.",
     "allowPhotosAdd": "Permite el acceso a las fotos para añadir tu imagen.",
     "useMyPosition": "Usar mi ubicación",
-    "pickCityHelp": "Toca un punto del mapa o un marcador para elegir tu ciudad."
+    "pickCityHelp": "Toca un punto del mapa o un marcador para elegir tu ciudad.",
+    "locating": "Localizando…",
+    "locateDenied": "Permite la ubicación para usar tu posición, o elige tu ciudad en el mapa.",
+    "locateOutside": "Tu posición está fuera de Guinea: elige tu ciudad en el mapa.",
+    "locateFailed": "No se encontró tu posición. Comprueba que la ubicación esté activada, o elige tu ciudad en el mapa."
   },
   "auth": {
     "phoneTitle": "Su número",
@@ -2357,5 +2363,22 @@
   },
   "comments": {
     "title": "Comentarios"
+  },
+  "accountGate": {
+    "title": "Inicia sesión para continuar",
+    "body": "Crea una cuenta gratis o inicia sesión para comprar, reservar, escribir a los vendedores y publicar tus anuncios.",
+    "create": "Crear una cuenta",
+    "signIn": "Ya tengo una cuenta",
+    "later": "Más tarde"
+  },
+  "guestPrompt": {
+    "messages": {
+      "title": "Tus mensajes",
+      "body": "Inicia sesión para hablar con vendedores y propietarios."
+    },
+    "profil": {
+      "title": "Tu perfil",
+      "body": "Inicia sesión para seguir tus pedidos, reservas y monedero, o para publicar un anuncio."
+    }
   }
 }
