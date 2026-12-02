@@ -14,7 +14,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.linkygroup.app",
-      "buildNumber": "11",
+      "buildNumber": "12",
       "icon": {
         "light": "./assets/images/icon.png",
         "dark": "./assets/images/icon-dark.png",
@@ -66,7 +66,7 @@
     "android": {
       "googleServicesFile": "./google-services.json",
       "package": "com.linkygroup.app",
-      "versionCode": 11,
+      "versionCode": 12,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#F7F3EC"
