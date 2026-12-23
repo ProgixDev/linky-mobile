@@ -1,4 +1,4 @@
-import { ScrollView, View, Pressable } from 'react-native';
+import { Linking, Platform, ScrollView, View, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
@@ -23,6 +23,7 @@ import {
   Store,
   Building2,
   CalendarCheck,
+  Truck,
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -374,6 +375,31 @@ function ProfilScreen() {
         </ScrollView>
         )}
 
+        {/* ===== LIVRER AVEC LINKY (client 2026-12-23) ===== Ouvre la fiche Play
+            Store de Dépose, l'application des livreurs. Android seulement :
+            Dépose n'est pas encore sur l'App Store, et Apple refuse un lien vers
+            une application Android. */}
+        {Platform.OS === 'android' && (
+          <View style={{ paddingHorizontal: 24, paddingTop: 28 }}>
+            <SettingsCard>
+              <Row
+                Icon={Truck}
+                label={t('profil.row.becomeCourier')}
+                sub={t('profil.row.becomeCourierSub')}
+                onPress={() => {
+                  haptic.light();
+                  Linking.openURL(`market://details?id=${DEPOSE_PACKAGE}`).catch(() =>
+                    Linking.openURL(
+                      `https://play.google.com/store/apps/details?id=${DEPOSE_PACKAGE}`,
+                    ).catch(() => {}),
+                  );
+                }}
+                divider={false}
+              />
+            </SettingsCard>
+          </View>
+        )}
+
         {/* ===== Réglages section ===== */}
         <View style={{ paddingHorizontal: 24, paddingTop: 28 }}>
           <SectionLabel label={t('profil.section.reglages')} />
@@ -537,6 +563,9 @@ function SettingsCard({ children }: { children: React.ReactNode }) {
     </View>
   );
 }
+
+/** L'identifiant Play Store de Dépose (driver-app/app.config.ts, production). */
+const DEPOSE_PACKAGE = 'com.linky.driver';
 
 function Row({
   Icon,
