@@ -873,6 +873,7 @@
     "payoutsTitle": "Withdrawals",
     "payoutsSubtitle": "Released funds land on your Mobile Money.",
     "payoutsBalanceLabel": "AVAILABLE BALANCE",
+    "payoutsSplit": "Shop {{shop}} · Real estate {{immo}}",
     "payoutsRetryHero": "Retry",
     "payoutsWithdraw": "Withdraw",
     "payoutsHistory": "HISTORY",

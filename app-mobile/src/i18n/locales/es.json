@@ -873,6 +873,7 @@
     "payoutsTitle": "Retiros",
     "payoutsSubtitle": "El dinero liberado llega a su Mobile Money.",
     "payoutsBalanceLabel": "SALDO DISPONIBLE",
+    "payoutsSplit": "Tienda {{shop}} · Inmobiliaria {{immo}}",
     "payoutsRetryHero": "Reintentar",
     "payoutsWithdraw": "Retirar",
     "payoutsHistory": "HISTORIAL",

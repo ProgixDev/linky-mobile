@@ -873,6 +873,7 @@
     "payoutsTitle": "Retraits",
     "payoutsSubtitle": "L'argent libéré atterrit sur votre Mobile Money.",
     "payoutsBalanceLabel": "SOLDE DISPONIBLE",
+    "payoutsSplit": "Boutique {{shop}} · Immobilier {{immo}}",
     "payoutsRetryHero": "Réessayer",
     "payoutsWithdraw": "Retirer",
     "payoutsHistory": "HISTORIQUE",

@@ -251,7 +251,7 @@ export function ShopDashboard() {
   return (
     <View>
       <View style={{ paddingHorizontal: 20 }}>
-        <WalletHero kind="seller" onTap={() => router.push('/seller/payouts')} />
+        <WalletHero kind="seller" onTap={() => router.push('/wallet/retraits' as never)} />
       </View>
 
       <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
@@ -276,7 +276,7 @@ export function ShopDashboard() {
           <QuickAction
             Icon={ArrowUpRight}
             label={t('proDashboard.qaPayouts')}
-            onPress={() => router.push('/seller/payouts')}
+            onPress={() => router.push('/wallet/retraits' as never)}
           />
           <QuickAction
             Icon={BarChart3}
@@ -912,10 +912,10 @@ export function EstateDashboard() {
           <QuickAction
             Icon={ArrowUpRight}
             label={t('proDashboard.qaPayouts')}
-            /* Phase U.0 should-fix — pure agents land on the seller-gated
-               /seller/payouts otherwise (Réservé aux vendeurs from their
-               OWN dashboard) ; route to the wallet retrait flow directly. */
-            onPress={() => router.push('/wallet/retirer')}
+            /* La MEME page que la Boutique (client 2026-12-23) : solde,
+               « Retirer » et historique. Elle vit hors de /seller, donc un
+               agent pur l'ouvre sans se heurter a la garde vendeur. */
+            onPress={() => router.push('/wallet/retraits' as never)}
           />
           <QuickAction
             Icon={BarChart3}
