@@ -21,6 +21,20 @@
 //                                 (point at the mock fn base only for tests)
 //   LINKY_LENGOPAY_LICENSE_KEY  — raw licence, sent as `Authorization: Basic {key}`
 //   LINKY_LENGOPAY_WEBSITE_ID   — merchant site id ('websiteid' on the wire)
+//
+// ── API v3 (Lengopay désactive v1 et v2 fin janvier 2027) ──────────────────
+//   LINKY_LENGOPAY_API_VERSION    — '3' bascule TOUS les appels authentifiés
+//                                   vers v3 ; absent = v1/v2 comme avant.
+//   LINKY_LENGOPAY_V3_KEY         — clé v3, envoyée en `Authorization: Bearer`.
+//                                   Sans elle, on reste en v1/v2 même si la
+//                                   version vaut '3' (jamais de bascule à vide).
+//   LINKY_LENGOPAY_WEBHOOK_SECRET — secret des rappels signés (voir
+//                                   verifyLengopaySignature, plus bas).
+// Doc v3 relevée dans le tableau de bord le 2026-12-23 : les CORPS de requête
+// sont identiques à v1/v2 (websiteid compris) ; seuls l'en-tête et les chemins
+// changent. Un seul point de traduction, apiUrl() : chaque appel garde son
+// chemin historique, traduit ici quand v3 est actif — la bascule et le retour
+// arrière se font sans redéploiement, par les deux secrets ci-dessus.
 
 import {
   normalizeLengopayStatus,
@@ -57,13 +71,52 @@ function websiteId(): string {
   return Deno.env.get('LINKY_LENGOPAY_WEBSITE_ID') ?? '';
 }
 
+function v3Key(): string {
+  return Deno.env.get('LINKY_LENGOPAY_V3_KEY') ?? '';
+}
+
+/** Vrai quand les appels partent en v3 : version '3' ET clé v3 posée. */
+export function lengopayUsesV3(): boolean {
+  return Deno.env.get('LINKY_LENGOPAY_API_VERSION') === '3' && !!v3Key();
+}
+
+/** Chemin historique → chemin v3 (tableau « Endpoint v3 / Remplace » de leur doc). */
+const V3_PATHS: Record<string, string> = {
+  '/api/v1/payments': '/api/v3/checkout',
+  '/api/v1/transaction/status': '/api/v3/checkout/status',
+  '/api/v1/transactions': '/api/v3/checkout/transactions',
+  '/api/v2/payments': '/api/v3/payments',
+  '/api/v2/payment/finalize': '/api/v3/payments/finalize',
+  '/api/v2/authenticate': '/api/v3/payments/authenticate',
+  '/api/v2/transaction/status': '/api/v3/payments/status',
+  '/api/v2/payout/request': '/api/v3/payouts',
+  '/api/v2/payout/transactions': '/api/v3/payouts/status',
+  '/api/v1/payout/all-transactions': '/api/v3/payouts/transactions',
+};
+
+/** L'URL d'un appel AUTHENTIFIÉ. Les pages internes de leur portail
+ *  (/api/payment/page, /card, /wallet…) ne passent pas par ici : elles n'ont ni
+ *  clé ni version, ce sont les coulisses de leur page de paiement. */
+function apiUrl(path: string): string {
+  if (lengopayUsesV3()) {
+    if (path.startsWith('/api/getbalance/')) {
+      return `${baseUrl()}/api/v3/balance/${path.slice('/api/getbalance/'.length)}`;
+    }
+    const v3 = V3_PATHS[path];
+    if (!v3) throw new Error(`Lengopay v3 : pas d'équivalent connu pour ${path}`);
+    return `${baseUrl()}${v3}`;
+  }
+  return `${baseUrl()}${path}`;
+}
+
 function authHeaders(): Record<string, string> {
   const license = Deno.env.get('LINKY_LENGOPAY_LICENSE_KEY') ?? '';
   const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const h: Record<string, string> = {
     'Content-Type': 'application/json',
-    // Lengopay's "Basic" is the raw licence key — NOT base64(user:pass).
-    'Authorization': `Basic ${license}`,
+    // v3 : `Bearer {clé v3}`. v1/v2 : Lengopay's "Basic" is the raw licence
+    // key — NOT base64(user:pass).
+    'Authorization': lengopayUsesV3() ? `Bearer ${v3Key()}` : `Basic ${license}`,
   };
   // Only needed when BASE_URL points at a Supabase-hosted mock (gateway
   // routing); real Lengopay ignores it.
@@ -72,7 +125,38 @@ function authHeaders(): Record<string, string> {
 }
 
 export function lengopayConfigured(): boolean {
-  return !!Deno.env.get('LINKY_LENGOPAY_LICENSE_KEY') && !!websiteId();
+  return (!!Deno.env.get('LINKY_LENGOPAY_LICENSE_KEY') || lengopayUsesV3()) && !!websiteId();
+}
+
+// ── RAPPELS SIGNÉS (v3) ─────────────────────────────────────────────────────
+// Quand un secret webhook est configuré chez Lengopay, chaque rappel porte
+// `X-Lengo-Timestamp` et `X-Lengo-Signature` = HMAC-SHA256 (hex) de
+// `horodatage + "." + corps brut`, avec ce secret. Leur consigne : refuser si
+// la signature ne correspond pas ou si l'horodatage a plus de 5 minutes.
+//
+// Rend 'ok', 'invalid' (à refuser), ou 'unsigned' quand AUCUN secret n'est
+// configuré de notre côté (période de transition : comportement d'avant).
+export async function verifyLengopaySignature(
+  req: Request,
+  rawBody: string,
+): Promise<'ok' | 'invalid' | 'unsigned'> {
+  const secret = Deno.env.get('LINKY_LENGOPAY_WEBHOOK_SECRET') ?? '';
+  if (!secret) return 'unsigned';
+  const ts = req.headers.get('x-lengo-timestamp') ?? '';
+  const sig = (req.headers.get('x-lengo-signature') ?? '').trim().toLowerCase();
+  if (!ts || !sig) return 'invalid';
+  const age = Math.abs(Date.now() / 1000 - Number(ts));
+  if (!Number.isFinite(age) || age > 300) return 'invalid';
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+  );
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${ts}.${rawBody}`));
+  const expected = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  // Comparaison en temps constant.
+  if (expected.length !== sig.length) return 'invalid';
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
+  return diff === 0 ? 'ok' : 'invalid';
 }
 
 // ── LE SOLDE DU COMPTE LENGOPAY ────────────────────────────────────────────
@@ -137,7 +221,7 @@ export async function getAccountBalance(): Promise<LengopayBalance> {
     return { available: false, amountGnf: null, currency: null, reason: 'NOT_CONFIGURED' };
   }
   try {
-    const res = await fetchWithTimeout(`${baseUrl()}/api/getbalance/${websiteId()}`, {
+    const res = await fetchWithTimeout(apiUrl(`/api/getbalance/${websiteId()}`), {
       method: 'GET',
       headers: { ...authHeaders(), 'Accept': 'application/json' },
     });
@@ -200,7 +284,7 @@ export async function getAccountBalance(): Promise<LengopayBalance> {
 export const LENGOPAY_MAX_AMOUNT_MINOR = 15_000_000;
 
 export async function initPayment(req: LengopayInitRequest): Promise<LengopayInitResponse> {
-  const res = await fetchWithTimeout(`${baseUrl()}/api/v1/payments`, {
+  const res = await fetchWithTimeout(apiUrl('/api/v1/payments'), {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({
@@ -218,7 +302,7 @@ export async function initPayment(req: LengopayInitRequest): Promise<LengopayIni
 }
 
 export async function getPaymentStatus(payId: string): Promise<LengopayStatusResponse> {
-  const res = await fetchWithTimeout(`${baseUrl()}/api/v1/transaction/status`, {
+  const res = await fetchWithTimeout(apiUrl('/api/v1/transaction/status'), {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ pay_id: payId, websiteid: websiteId() }),
@@ -888,7 +972,7 @@ export function intentIsLive(createdAt: string | null | undefined): boolean {
 }
 
 export async function initPaymentV2(req: LengopayV2InitRequest): Promise<LengopayV2InitResponse> {
-  const res = await fetchWithTimeout(`${baseUrl()}/api/v2/payments`, {
+  const res = await fetchWithTimeout(apiUrl('/api/v2/payments'), {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({
@@ -939,7 +1023,7 @@ export async function confirmPaymentV2(
   payId: string,
   code: string,
 ): Promise<{ accepted: boolean; message: string }> {
-  const res = await fetchWithTimeout(`${baseUrl()}/api/v2/authenticate`, {
+  const res = await fetchWithTimeout(apiUrl('/api/v2/authenticate'), {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ pay_id: payId, code, websiteid: websiteId() }),
@@ -965,7 +1049,7 @@ export async function confirmPaymentV2(
  *  'pending', so a wrong assumption here means a slower confirmation (until
  *  the 15-min TTL sweep), never a wrong SUCCESS/FAILED shown to the buyer. */
 export async function getPaymentStatusV2(payId: string): Promise<LengopayStatusResponse> {
-  const res = await fetchWithTimeout(`${baseUrl()}/api/v2/transaction/status`, {
+  const res = await fetchWithTimeout(apiUrl('/api/v2/transaction/status'), {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ pay_id: payId, websiteid: websiteId() }),
@@ -1025,7 +1109,7 @@ export async function requestPayout(
     throw new Error('callback_url doit etre en HTTPS');
   }
 
-  const res = await fetchWithTimeout(`${baseUrl()}/api/v2/payout/request`, {
+  const res = await fetchWithTimeout(apiUrl('/api/v2/payout/request'), {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({
@@ -1102,7 +1186,7 @@ export async function getPayoutStatus(payId: string): Promise<LengopayPayoutStat
   if (!lengopayConfigured()) throw new Error('Lengopay non configure');
 
   for (const forme of variantesPayId(payId)) {
-    const res = await fetchWithTimeout(`${baseUrl()}/api/v2/payout/transactions`, {
+    const res = await fetchWithTimeout(apiUrl('/api/v2/payout/transactions'), {
       method: 'POST',
       headers: authHeaders(),
       body: JSON.stringify({ pay_id: forme, websiteid: websiteId() }),
@@ -1149,7 +1233,7 @@ export interface LengopayPayoutRow {
 
 export async function listPayoutTransactions(): Promise<LengopayPayoutRow[]> {
   if (!lengopayConfigured()) throw new Error('Lengopay non configure');
-  const res = await fetchWithTimeout(`${baseUrl()}/api/v1/payout/all-transactions`, {
+  const res = await fetchWithTimeout(apiUrl('/api/v1/payout/all-transactions'), {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ websiteid: websiteId() }),

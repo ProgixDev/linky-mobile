@@ -25,7 +25,7 @@
 //
 // Deployer avec --no-verify-jwt : Lengopay n'envoie aucun jeton.
 import { serviceClient } from '@shared/db.ts';
-import { getPayoutStatus } from '@shared/lengopay.ts';
+import { getPayoutStatus, verifyLengopaySignature } from '@shared/lengopay.ts';
 
 /** Leur pay_id s'ecrit differemment selon l'endpoint (avec ou sans le « = »
  *  de bourrage base64). On cherche donc sous toutes ses formes. */
@@ -46,8 +46,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   let payIdRecu = '';
   let messageRecu = '';
+  // API v3 (2026-12-23) : rappels SIGNÉS quand un secret webhook est posé des
+  // deux côtés. La signature porte sur le corps BRUT : on le lit en texte
+  // avant tout parsing. Un rappel mal signé est refusé (401) ; sans secret de
+  // notre côté, on garde le comportement d'avant — de toute façon le corps ne
+  // décide de rien, on redemande le vrai statut à Lengopay plus bas.
+  const brut = await req.text();
+  const signature = await verifyLengopaySignature(req, brut);
+  if (signature === 'invalid') {
+    console.warn('[lengopay-payout-callback] signature invalide ou trop ancienne — rappel refusé');
+    return new Response(JSON.stringify({ ok: false, m: 'signature' }), {
+      status: 401, headers: { 'content-type': 'application/json' },
+    });
+  }
   try {
-    const corps = await req.json() as { pay_id?: unknown; message?: unknown };
+    const corps = JSON.parse(brut) as { pay_id?: unknown; message?: unknown };
     payIdRecu = typeof corps.pay_id === 'string' ? corps.pay_id.trim() : '';
     // ⚠ Ce message vient du rappel NON SIGNE. Il ne decide de RIEN : il est
     // seulement recopie dans le motif, pour qu'un administrateur ait un
