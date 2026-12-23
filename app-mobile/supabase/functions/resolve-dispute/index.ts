@@ -76,6 +76,10 @@ Deno.serve(makePost<Body>('/v1/admin/disputes/resolve', valid, async ({ sb, body
     // copy uses "vous-form" since the admin console is a separate
     // surface from the mobile tu-form app.
     if (msg.includes('self_deal_forbidden')) throwApi('FORBIDDEN_SELF_DEAL',   400, "Vous ne pouvez pas trancher un litige sur une commande dont vous etes acheteur ou vendeur.");
+    // 2026-12-23 : les gardes de resolve_dispute sont enfin ATTEIGNABLES.
+    if (msg.includes('GIFT_ORDER'))           throwApi('GIFT_ORDER',            400, "Commande « à donner » : aucun argent n'est en jeu, il n'y a rien à rembourser ni à libérer.");
+    if (msg.includes('escrow_mismatch'))      throwApi('ESCROW_MISMATCH',       409, "Le séquestre de cette commande ne correspond pas à son montant. Rien n'a été versé — contactez l'équipe technique.");
+    if (msg.includes('INSUFFICIENT_FUNDS'))   throwApi('INSUFFICIENT_FUNDS',    409, "Fonds insuffisants au séquestre. Rien n'a été versé — contactez l'équipe technique.");
     throwApi('INTERNAL_ERROR', 500, 'Erreur résolution litige');
   }
 
@@ -94,7 +98,37 @@ Deno.serve(makePost<Body>('/v1/admin/disputes/resolve', valid, async ({ sb, body
   // refund returns total_minor to the buyer; release credits the seller the
   // FULL amount_minor (buyer paid the fee on top — nothing off the seller).
   const orderRow = row as OrderRow;
-  if (body.outcome === 'refund') {
+  // ESPECES (2026-12-23) : le litige se clot SANS mouvement d'argent — Linky
+  // ne detient rien. Annoncer « X GNF rembourses sur ton wallet » serait faux.
+  if ((orderRow as { payment_method?: string }).payment_method === 'cod') {
+    const buyerWins = body.outcome === 'refund';
+    notifyDetached(sb, {
+      userIds: [orderRow.buyer_id],
+      category: 'order',
+      kind: 'success',
+      title: 'Litige résolu',
+      body: buyerWins
+        ? 'Commande annulée. Paiement à la livraison : tu ne dois rien pour cette commande.'
+        : 'Litige clos : la commande est considérée comme remise.',
+      iconHint: 'shield',
+      deeplink: `/order/${orderRow.id}`,
+      refType: 'order',
+      refId: orderRow.id,
+    });
+    notifyDetached(sb, {
+      userIds: [orderRow.seller_id],
+      category: 'order',
+      kind: buyerWins ? 'failure' : 'success',
+      title: buyerWins ? "Litige tranché en faveur de l'acheteur" : 'Litige résolu en ta faveur',
+      body: buyerWins
+        ? 'Commande annulée.'
+        : 'Commande clôturée comme remise (paiement en espèces).',
+      iconHint: 'shield',
+      deeplink: `/seller/orders/${orderRow.id}`,
+      refType: 'order',
+      refId: orderRow.id,
+    });
+  } else if (body.outcome === 'refund') {
     notifyDetached(sb, {
       userIds: [orderRow.buyer_id],
       category: 'order',
