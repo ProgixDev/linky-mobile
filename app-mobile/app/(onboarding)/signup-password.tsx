@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -34,6 +34,7 @@ export default function SignupPasswordRoute() {
 
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const confirmRef = useRef<TextInput>(null);
   const [reveal, setReveal] = useState(false);
   const [focus, setFocus] = useState<'pwd' | 'confirm' | null>(null);
 
@@ -81,9 +82,13 @@ export default function SignupPasswordRoute() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      {/* « height » sur Android, comme les vingt autres écrans à clavier de l'app.
+          Avec `undefined`, l'app étant bord à bord (SDK 55), Android ne réduisait
+          plus rien : le clavier recouvrait « Continuer » (retour d'un utilisateur,
+          2026-12-12). */}
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={{ flex: 1, paddingHorizontal: 20 }}>
           <Pressable
@@ -118,6 +123,10 @@ export default function SignupPasswordRoute() {
                 autoCorrect={false}
                 autoComplete="new-password"
                 textContentType="newPassword"
+                // « Suivant » sur le clavier : on passe à la confirmation.
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => confirmRef.current?.focus()}
                 style={{ flex: 1, fontSize: 16, color: colors.text }}
               />
               <Pressable onPress={() => setReveal((v) => !v)} hitSlop={10}>
@@ -132,6 +141,7 @@ export default function SignupPasswordRoute() {
             <View style={fieldStyle(focus === 'confirm')}>
               <Lock size={18} color={focus === 'confirm' ? colors.primary : colors.textMuted} />
               <TextInput
+                ref={confirmRef}
                 value={confirm}
                 onChangeText={setConfirm}
                 onFocus={() => setFocus('confirm')}
@@ -143,6 +153,12 @@ export default function SignupPasswordRoute() {
                 autoCorrect={false}
                 autoComplete="new-password"
                 textContentType="newPassword"
+                // « OK » sur le clavier = « Continuer » : personne ne reste
+                // bloqué, même si un clavier haut masquait encore le bouton.
+                returnKeyType="go"
+                onSubmitEditing={() => {
+                  if (valid && !busy) void onContinue();
+                }}
                 style={{ flex: 1, fontSize: 16, color: colors.text }}
               />
             </View>
