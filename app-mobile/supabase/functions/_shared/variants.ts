@@ -65,6 +65,53 @@ export function validVariants(x: unknown): boolean {
   return true;
 }
 
+// ── LA PHOTO DE CHAQUE COULEUR (client 2026-12-23) ─────────────────────────
+// { couleur: URL d'une des photos de l'annonce }. La forme est vérifiée ici ;
+// le lien avec les photos et les couleurs RÉELLES se fait au nettoyage, une
+// entrée orpheline étant ignorée plutôt que refusée (le vendeur ne doit pas
+// voir son enregistrement échouer pour une photo qu'il vient de retirer).
+
+const PHOTO_URL_RE = /^https?:\/\/[^\s]{8,500}$/i;
+
+export type ColorPhotos = Record<string, string>;
+
+export function validColorPhotos(x: unknown): boolean {
+  if (x === undefined) return true;
+  if (typeof x !== 'object' || x === null || Array.isArray(x)) return false;
+  const entries = Object.entries(x as Record<string, unknown>);
+  if (entries.length > MAX_VARIANTS) return false;
+  for (const [color, url] of entries) {
+    if (color.trim() === '' || color.length > 40) return false;
+    if (typeof url !== 'string' || !PHOTO_URL_RE.test(url)) return false;
+  }
+  return true;
+}
+
+/**
+ * Ne garde que les couleurs encore proposées et les photos encore présentes.
+ * `colors` absent = on ne filtre pas sur les couleurs (mise à jour qui ne
+ * touche pas à la matrice).
+ */
+export function cleanColorPhotos(
+  x: ColorPhotos | undefined,
+  photos: string[],
+  colors?: string[],
+): ColorPhotos {
+  const out: ColorPhotos = {};
+  for (const [rawColor, url] of Object.entries(x ?? {})) {
+    const color = rawColor.trim();
+    if (!photos.includes(url)) continue;
+    if (colors && !colors.includes(color)) continue;
+    out[color] = url;
+  }
+  return out;
+}
+
+/** Les couleurs distinctes d'une matrice, telles que la base les enregistre. */
+export function variantColors(x: VariantBody[] | undefined): string[] {
+  return [...new Set((x ?? []).map((v) => (v.color ?? '').trim()).filter((c) => c !== ''))];
+}
+
 /** La forme attendue par replace_product_variants, valeurs déjà nettoyées. */
 export function variantsPayload(x: VariantBody[] | undefined) {
   return (x ?? []).map((v) => ({

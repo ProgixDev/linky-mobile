@@ -14,6 +14,12 @@ import { I } from '../../icons/Icon';
 
 export interface InputProps extends Omit<TextInputProps, 'style'> {
   label?: string;
+  /**
+   * Titre de champ en taille « section » (14, gras, couleur du texte) au lieu
+   * du petit libellé gris. Les formulaires d'annonce l'utilisent (client
+   * 2026-12-23 : « Description », « Prix » à la taille de « À donner »).
+   */
+  strongLabel?: boolean;
   leadingIcon?: keyof typeof I;
   trailingIcon?: keyof typeof I;
   onTrailingPress?: () => void;
@@ -27,6 +33,7 @@ export interface InputProps extends Omit<TextInputProps, 'style'> {
 
 export function Input({
   label,
+  strongLabel,
   leadingIcon,
   trailingIcon,
   onTrailingPress,
@@ -46,9 +53,15 @@ export function Input({
   return (
     <View style={containerStyle}>
       {label && (
-        <Text variant="micro" tone="muted" style={{ marginBottom: 6, textTransform: 'none' }}>
-          {label}
-        </Text>
+        strongLabel ? (
+          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text, marginBottom: 6 }}>
+            {label}
+          </Text>
+        ) : (
+          <Text variant="micro" tone="muted" style={{ marginBottom: 6, textTransform: 'none' }}>
+            {label}
+          </Text>
+        )
       )}
       <Pressable
         onPress={() => inputRef.current?.focus()}

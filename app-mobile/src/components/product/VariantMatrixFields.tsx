@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Text } from '../primitives/Text';
@@ -36,11 +37,14 @@ export function VariantMatrixFields({
   value,
   onChange,
   fallbackStock,
+  photos = [],
 }: {
   value: VariantsDraft;
   onChange: (next: VariantsDraft) => void;
   /** La quantité simple de l'annonce, montrée quand l'option est décochée. */
   fallbackStock?: number;
+  /** Les photos de l'annonce, pour lier une photo à chaque couleur. */
+  photos?: string[];
 }) {
   const { colors, radii } = useTheme();
   const { t } = useTranslation();
@@ -109,6 +113,15 @@ export function VariantMatrixFields({
             canAdd={canAddColor}
             blockedMessage={tooMany}
           />
+
+          {value.colors.length > 0 && photos.length > 0 && (
+            <ColorPhotoPicker
+              colors={value.colors}
+              photos={photos}
+              value={value.colorPhotos ?? {}}
+              onChange={(colorPhotos) => set({ colorPhotos })}
+            />
+          )}
 
           {list.length === 0 ? (
             <Text variant="micro" tone="muted" style={{ letterSpacing: 0, textTransform: 'none' }}>
@@ -181,6 +194,109 @@ export function VariantMatrixFields({
           {t('create.variantsOffHint', { count: fallbackStock })}
         </Text>
       )}
+    </View>
+  );
+}
+
+/**
+ * LA PHOTO DE CHAQUE COULEUR (client 2026-12-23). Le vendeur touche, pour
+ * chaque couleur, l'une des photos qu'il a déjà ajoutées ; l'acheteur qui
+ * choisit cette couleur voit la galerie se placer dessus. Toucher la photo
+ * retenue la retire : une couleur sans photo reste parfaitement valable.
+ */
+function ColorPhotoPicker({
+  colors: colorList,
+  photos,
+  value,
+  onChange,
+}: {
+  colors: string[];
+  photos: string[];
+  value: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+}) {
+  const { colors, radii } = useTheme();
+  const { t } = useTranslation();
+  return (
+    <View style={{ gap: 10 }}>
+      <View>
+        <Text variant="micro" tone="muted" style={{ letterSpacing: 0.4 }}>
+          {t('create.variantsColorPhotos')}
+        </Text>
+        <Text
+          variant="micro"
+          tone="muted"
+          style={{ marginTop: 2, letterSpacing: 0, textTransform: 'none' }}
+        >
+          {t('create.variantsColorPhotosHint')}
+        </Text>
+      </View>
+      {colorList.map((color) => {
+        const chosen = value[color];
+        return (
+          <View key={color} style={{ gap: 6 }}>
+            <Text style={{ fontSize: 13.5, fontWeight: '600' }} numberOfLines={1}>
+              {color}
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              {photos.map((uri, i) => {
+                const on = chosen === uri;
+                return (
+                  <Pressable
+                    key={uri}
+                    onPress={() => {
+                      haptic.light();
+                      const next = { ...value };
+                      if (on) delete next[color];
+                      else next[color] = uri;
+                      onChange(next);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={t('create.variantsColorPhotoA11y', { color, n: i + 1 })}
+                    style={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: radii.md,
+                      borderWidth: on ? 2.5 : 1,
+                      borderColor: on ? colors.primary : colors.border,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <Image
+                      source={uri}
+                      style={{ width: '100%', height: '100%', opacity: chosen && !on ? 0.55 : 1 }}
+                      contentFit="cover"
+                    />
+                    {on && (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: 3,
+                          right: 3,
+                          width: 18,
+                          height: 18,
+                          borderRadius: 9,
+                          backgroundColor: colors.primary,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <I.check size={11} color="#FFFFFF" />
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        );
+      })}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import { Alert, Pressable, ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
@@ -72,7 +72,6 @@ export default function ProductDetailRoute() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   const addToCart = useCart((s) => s.add);
-  const replaceCart = useCart((s) => s.replaceWith);
   const { requireBuyer, requireAccount } = useBuyerGate();
   // Declare AVANT le retour anticipe de la ligne 97 : un hook ne peut pas etre
   // appele conditionnellement. Tant que le produit charge, la garde porte sur
@@ -92,6 +91,22 @@ export default function ProductDetailRoute() {
   });
   const { show } = useToast();
   const [photoIdx, setPhotoIdx] = useState(0);
+  const galleryRef = useRef<ScrollView>(null);
+  // LA PHOTO DE LA COULEUR CHOISIE (client 2026-12-23). Quand l'acheteur
+  // touche une couleur a laquelle le vendeur a lie une photo, la galerie s'y
+  // place. Seulement s'il y a un VRAI choix (plus d'une couleur) : une annonce
+  // d'une seule couleur, pre-selectionnee, ne doit pas sauter sa photo
+  // principale a l'ouverture.
+  const pickedColorPhoto =
+    sel.colors.length > 1 && sel.color ? product?.colorPhotos?.[sel.color] : undefined;
+  useEffect(() => {
+    if (!pickedColorPhoto || !product) return;
+    const idx = product.photos.indexOf(pickedColorPhoto);
+    if (idx < 0) return;
+    galleryRef.current?.scrollTo({ x: idx * SW, animated: true });
+    setPhotoIdx(idx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickedColorPhoto]);
   const { data: shop } = useShop(product?.shopId);
   const findOrCreate = useFindOrCreateConversation();
   // Self-action guard : the shop's ownerId IS the seller user_id for this
@@ -139,6 +154,7 @@ export default function ProductDetailRoute() {
           }}
         >
           <ScrollView
+            ref={galleryRef}
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
@@ -837,15 +853,9 @@ export default function ProductDetailRoute() {
               <Pressable
                 onPress={() => {
                   haptic.medium();
-                  // Le verrou vient AVANT replaceCart : ce bouton VIDE le panier
-                  // pour n'y laisser que cet article. Le placer apres aurait
-                  // efface le panier de quelqu'un a qui on refuse ensuite l'acces
-                  // au paiement — une perte silencieuse, pour rien.
+                  // Verrou « mode Acheteur » puis gardes de stock et de
+                  // combinaison, AVANT de toucher au panier.
                   if (!requireBuyer()) return;
-                  // Les deux gardes qui manquaient a CE bouton : il vidait le
-                  // panier et partait au paiement sans regarder le stock, pour se
-                  // faire refuser par le serveur une fois le moyen de reglement
-                  // choisi. Le refus arrive maintenant avant la perte du panier.
                   if (gate.outOfStock) {
                     show(t('product.outOfStockToast'), 'info');
                     return;
@@ -854,16 +864,34 @@ export default function ProductDetailRoute() {
                     show(t('create.variantsPick'), 'info');
                     return;
                   }
-                  // « Acheter » = buy THIS article now, so the cart is reset to it.
-                  replaceCart(
-                    product.id,
-                    product.shopId,
-                    1,
-                    sel.selected
-                      ? { id: sel.selected.id, label: variantLabel(sel.selected) }
-                      : undefined,
-                  );
-                  router.push('/checkout');
+                  // « Acheter » MENE AU PANIER (client 2026-12-23) : l'acheteur y
+                  // choisit sa quantite avant de payer. On n'efface plus le
+                  // panier : l'article y est ajoute s'il n'y est pas encore, et
+                  // une ligne deja presente garde sa quantite (refaire le geste
+                  // ne doit pas la gonfler en silence).
+                  const variantId = sel.selected?.id;
+                  const already = useCart
+                    .getState()
+                    .lines.some(
+                      (l) =>
+                        l.productId === product.id &&
+                        (l.variantId ?? undefined) === (variantId ?? undefined),
+                    );
+                  if (!already) {
+                    if (gate.capReached) {
+                      show(t('product.stockCapToast', { count: gate.declared ?? 0 }), 'info');
+                      return;
+                    }
+                    addToCart(
+                      product.id,
+                      product.shopId,
+                      1,
+                      sel.selected
+                        ? { id: sel.selected.id, label: variantLabel(sel.selected) }
+                        : undefined,
+                    );
+                  }
+                  router.push('/cart');
                 }}
                 style={{
                   height: 52,

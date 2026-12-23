@@ -3,6 +3,7 @@ import { throwApi } from '@shared/errors.ts';
 import { tryGetUser } from '@shared/auth.ts';
 import { loadBlockedIds, loadBlockedShopIds } from '@shared/blocks.ts';
 import { mapProduct, type ProductRow } from '@shared/catalog.ts';
+import { cityFilterValues } from '@shared/cities.ts';
 
 interface Cursor { created_at: string; id: string }
 
@@ -74,7 +75,8 @@ Deno.serve(makePost<Body>('/v1/products/list', valid, async ({ sb, body, req }) 
   else q = q.eq('status', 'active');
 
   if (body.category && body.category !== 'all') q = q.eq('category', body.category);
-  if (body.city && body.city.trim().length > 0) q = q.eq('city', body.city.trim());
+  // « Conakry » couvre ses 13 communes (client 2026-12-23).
+  if (body.city && body.city.trim().length > 0) q = q.in('city', cityFilterValues(body.city.trim()));
   if (body.shop_id) q = q.eq('shop_id', body.shop_id);
   if (body.price_max !== undefined && body.price_max > 0) q = q.lte('price_minor', body.price_max);
   if (body.condition) q = q.eq('condition', body.condition);

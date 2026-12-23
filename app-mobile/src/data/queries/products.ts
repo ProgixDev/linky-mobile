@@ -54,6 +54,8 @@ export interface CreateProductInput {
    * (le serveur efface alors les combinaisons qui ne sont plus commandées).
    */
   variants?: { size: string; color: string; stock: number | null }[];
+  /** La photo de chaque couleur : { couleur: URL d'une des photos }. */
+  color_photos?: Record<string, string>;
 }
 
 export interface UpdateProductInput {
@@ -71,6 +73,8 @@ export interface UpdateProductInput {
   /** Quantité disponible. `null` = non renseignée, donc aucun plafond au panier. */
   stock?: number | null;  /** Déclinaisons taille / couleur. Tableau vide = l'annonce redevient simple. */
   variants?: { size: string; color: string; stock: number | null }[];
+  /** La photo de chaque couleur : { couleur: URL d'une des photos }. */
+  color_photos?: Record<string, string>;
   /** « À donner ». Le serveur force price_minor à 0, ou exige un prix au retour. */
   is_gift?: boolean;
 }

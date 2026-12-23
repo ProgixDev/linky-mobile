@@ -17,7 +17,13 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Text } from '../primitives/Text';
 import { haptic } from '../../lib/haptics';
-import { GUINEA_CITIES } from '../onboarding/CityMapPicker';
+import {
+  CONAKRY_COMMUNES,
+  GUINEA_CITIES,
+  MAIN_CITIES,
+  cityOf,
+  isConakryCommune,
+} from '../onboarding/CityMapPicker';
 
 // Accent- and case-insensitive so "labe" matches "Labé", "nzerekore" → "Nzérékoré".
 const norm = (s: string) =>
@@ -123,7 +129,9 @@ export function CityFilterChips({
               }}
             >
               <Text style={{ fontSize: 13.5, fontWeight: '600', color: colors.text }}>{c.name}</Text>
-              <Text style={{ fontSize: 11, color: colors.textFaint }}>{c.region}</Text>
+              <Text style={{ fontSize: 11, color: colors.textFaint }}>
+                {isConakryCommune(c.name) ? t('common.commune.sub') : c.region}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -132,12 +140,25 @@ export function CityFilterChips({
       {/* Single horizontal, swipeable row of ALL Guinea cities/prefectures
           (client 2026-07-27). RNGH ScrollView so the swipe works inside the
           bottom sheet; the search box above jumps to any city quickly. */}
+      {/* VILLE → COMMUNE (client 2026-12-23) : la rangée ne montre que les
+          VILLES ; « Conakry » couvre ses 13 communes (le serveur filtre sur la
+          ville ET ses communes, voir cityFilterValues). Une fois Conakry
+          retenue, une seconde rangée permet de resserrer sur une commune. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {chip('Toute la Guinée', value === null, () => onChange(null), '__all__')}
-        {GUINEA_CITIES.map((c) =>
-          chip(c.name, value === c.name, () => onChange(value === c.name ? null : c.name), c.name),
-        )}
+        {MAIN_CITIES.map((c) => {
+          const on = value !== null && cityOf(value) === c.name;
+          return chip(c.name, on, () => onChange(on ? null : c.name), c.name);
+        })}
       </ScrollView>
+      {value !== null && cityOf(value) === 'Conakry' && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {chip(t('common.commune.allChip'), value === 'Conakry', () => onChange('Conakry'), '__conakry__')}
+          {CONAKRY_COMMUNES.map((c) =>
+            chip(c, value === c, () => onChange(value === c ? 'Conakry' : c), c),
+          )}
+        </ScrollView>
+      )}
     </View>
   );
 }

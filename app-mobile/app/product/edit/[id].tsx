@@ -30,6 +30,7 @@ import { toToastMessage } from '../../../src/lib/api';
 import { gnfToEur } from '../../../src/lib/currency';
 import { VariantMatrixFields } from '../../../src/components/product/VariantMatrixFields';
 import {
+  draftColorPhotos,
   draftFromProduct,
   draftToBody,
   EMPTY_VARIANTS,
@@ -325,6 +326,8 @@ export default function ProductEditRoute() {
         // `stock` ci-dessus des que la matrice est peuplee : la quantite y
         // est CALCULEE, et l'ecrire ecraserait la remontee.
         variants: isGift ? [] : draftToBody(variants),
+        // La photo de chaque couleur, filtree sur les photos de l'ecran.
+        color_photos: isGift ? {} : draftColorPhotos(variants, photos),
         ...(photosDirty ? { photos } : {}),
         ...(videoDirty ? { video_url: videoUrl ?? null } : {}),
       });
@@ -366,7 +369,7 @@ export default function ProductEditRoute() {
             {/* Photos — add / remove / set cover, in place (client 2026-07-22) */}
             <View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-                <Text variant="micro" tone="muted" style={{ textTransform: 'none', letterSpacing: 0 }}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>
                   {t('productEdit.photosLabel')}
                 </Text>
                 <Text variant="micro" tone="faint" style={{ fontVariant: ['tabular-nums'] }}>
@@ -480,7 +483,7 @@ export default function ProductEditRoute() {
 
             {/* Vidéo produit (optionnel) — client 2026-08-03, parité immo */}
             <View>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 4 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text, marginBottom: 4 }}>
                 {t('create.videoLabel')}
               </Text>
               <Text style={{ fontSize: 12, color: colors.textMuted, lineHeight: 17, marginBottom: 10 }}>
@@ -552,6 +555,7 @@ export default function ProductEditRoute() {
 
             <Input
               label={t('productEdit.titleLabel')}
+              strongLabel
               value={title}
               // Pas de maxLength ni de troncature ici : une annonce publiee AVANT
               // la limite peut depasser 30 signes. maxLength bloquerait alors
@@ -567,7 +571,7 @@ export default function ProductEditRoute() {
 
             <View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 }}>
-                <Text variant="micro" tone="muted" style={{ textTransform: 'none', letterSpacing: 0 }}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>
                   {t('productEdit.descriptionLabel')}
                 </Text>
                 <Text variant="micro" tone="faint" style={{ fontVariant: ['tabular-nums'] }}>
@@ -620,6 +624,7 @@ export default function ProductEditRoute() {
             {!isGift && (
               <Input
                 label={t('productEdit.priceLabel')}
+                strongLabel
                 value={new Intl.NumberFormat('fr-FR').format(price)}
                 onChangeText={(txt) => setPrice(Number(txt.replace(/\D/g, '')) || 0)}
                 keyboardType="number-pad"
@@ -630,6 +635,7 @@ export default function ProductEditRoute() {
             {!variants.enabled && (
             <Input
               label={t('productEdit.stockLabel')}
+              strongLabel
               value={stock}
               onChangeText={(txt) => setStock(txt.replace(/\D/g, ''))}
               keyboardType="number-pad"
@@ -657,11 +663,12 @@ export default function ProductEditRoute() {
                 value={variants}
                 onChange={setVariants}
                 fallbackStock={stock.trim() === '' ? undefined : Number(stock)}
+                photos={photos}
               />
             )}
 
             <View>
-              <Text variant="micro" tone="muted" style={{ textTransform: 'none', letterSpacing: 0, marginBottom: 6 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text, marginBottom: 6 }}>
                 {t('productEdit.conditionLabel')}
               </Text>
               <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -671,7 +678,7 @@ export default function ProductEditRoute() {
               </View>
             </View>
 
-            <CitySelectField value={city} onChange={setCity} />
+            <CitySelectField strongLabel value={city} onChange={setCity} />
 
             {/* Boost — paid visibility for this listing (products only). Kept
                 separate from Save; opens the boost flow with this product

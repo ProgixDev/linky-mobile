@@ -19,7 +19,7 @@ import { useToast } from '../../../src/components/feedback/Toast';
 import { useCreateProduct } from '../../../src/data/queries/products';
 import { ApiError, toToastMessage } from '../../../src/lib/api';
 import { productStep } from '../../../src/lib/createSteps';
-import { draftToBody } from '../../../src/lib/variantsDraft';
+import { draftColorPhotos, draftToBody } from '../../../src/lib/variantsDraft';
 
 export default function CreatePreviewRoute() {
   const step = productStep('preview');
@@ -132,6 +132,8 @@ export default function CreatePreviewRoute() {
                 // declinaisons — que place_gift_order ne sait pas remettre, et
                 // dont le stock par combinaison ne serait jamais decremente.
                 variants: state.isGift ? [] : draftToBody(state.variants),
+                // La photo de chaque couleur (client 2026-12-23).
+                color_photos: state.isGift ? {} : draftColorPhotos(state.variants, state.photos),
                 // Geography simplified per 2026-05-29 client meeting: cities only, no districts.
                 // Only reaches product-create's auto-mint branch (no shop yet) —
                 // undefined for a seller who already has a boutique, and product-create

@@ -17,6 +17,8 @@ export interface VariantsDraft {
   colors: string[];
   /** Quantité par combinaison, indexée par `taille\u0000couleur`. */
   stock: Record<string, number | null>;
+  /** La photo de chaque couleur : { couleur: URL d'une photo de l'annonce }. */
+  colorPhotos: Record<string, string>;
 }
 
 /**
@@ -38,6 +40,7 @@ export const EMPTY_VARIANTS: VariantsDraft = {
   sizes: [],
   colors: [],
   stock: {},
+  colorPhotos: {},
 };
 
 /** La clé d'une combinaison. Un séparateur qu'aucune saisie ne contient. */
@@ -80,7 +83,22 @@ export function draftFromProduct(p: Product): VariantsDraft {
     sizes: [...new Set(vs.map((v) => v.size).filter((x) => x !== ''))],
     colors: [...new Set(vs.map((v) => v.color).filter((x) => x !== ''))],
     stock,
+    colorPhotos: { ...(p.colorPhotos ?? {}) },
   };
+}
+
+/**
+ * La photo de chaque couleur, prête pour l'API : seulement les couleurs encore
+ * saisies et les photos encore présentes. Vide quand l'option est décochée.
+ */
+export function draftColorPhotos(d: VariantsDraft, photos: string[]): Record<string, string> {
+  if (!d.enabled) return {};
+  const out: Record<string, string> = {};
+  for (const color of d.colors) {
+    const url = d.colorPhotos?.[color];
+    if (url && photos.includes(url)) out[color] = url;
+  }
+  return out;
 }
 
 /** Le corps d'API. Vide quand l'option est décochée : le serveur efface alors. */

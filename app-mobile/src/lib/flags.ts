@@ -3,7 +3,6 @@
 // flag needs branching logic, write a helper next to it instead of nesting
 // conditionals in this file.
 import { Platform } from 'react-native';
-import * as Updates from 'expo-updates';
 
 // P2P wallet send (wallet-to-wallet money transfer between Linky accounts).
 // REMOVED 2026-07-02 by client decision: person-to-person money transfer is OUT
@@ -47,7 +46,11 @@ export const WALLET_TOPUP_ENABLED = false;
 // production : la lecture automatique y était ALLUMÉE (wifi), avec
 // expo-network — les deux pièces natives jamais essayées sur iOS. Éteint sur
 // iOS tant qu'un essai sur iPad/iPhone ne les a pas innocentées.
-export const HOME_HERO_AUTOPLAY_ENABLED = Updates.channel !== 'production' && Platform.OS !== 'ios';
+//
+// 2026-12-23 — ALLUMÉ EN PRODUCTION ANDROID (client : « c'est la vidéo qui
+// joue, c'est plus stylé »), après deux mois sur preview sans incident. La
+// lecture ne dépend plus du wifi (voir HomeHero) ; iOS reste éteint.
+export const HOME_HERO_AUTOPLAY_ENABLED = Platform.OS !== 'ios';
 
 // Même décision, un cran plus loin : sur iOS, le carrousel n'a PAS DE VIDÉO du
 // tout (ni lecture automatique ni lecture d'un appui) — l'affiche seule, et

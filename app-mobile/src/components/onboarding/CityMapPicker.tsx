@@ -97,6 +97,37 @@ export const GUINEA_CITIES: GuineaCity[] = [
   { name: 'Yomou', region: 'Nzérékoré', lat: 7.5664, lng: -9.2592 },
 ];
 
+// ── VILLE → COMMUNE → QUARTIER (client 2026-12-23) ──────────────────────────
+// « Conakry, Fria, Boké, Kankan, Kindia sont des villes ; les 13 communes sont
+// DANS la capitale. » La valeur enregistrée ne change pas — une annonce de
+// Ratoma garde city='Ratoma', donc rien à migrer et les filtres existants
+// tiennent —, c'est l'AFFICHAGE qui suit la hiérarchie : on choisit d'abord la
+// ville, puis, à Conakry, la commune, puis le quartier.
+
+/** Les 13 communes du Grand Conakry, dans l'ordre de GUINEA_CITIES. */
+export const CONAKRY_COMMUNES: string[] = GUINEA_CITIES
+  .filter((c) => c.region === 'Conakry' && c.name !== 'Conakry')
+  .map((c) => c.name);
+
+/** Les VILLES seules : Conakry et les chefs-lieux, sans les communes. */
+export const MAIN_CITIES: GuineaCity[] = GUINEA_CITIES.filter(
+  (c) => !CONAKRY_COMMUNES.includes(c.name),
+);
+
+export function isConakryCommune(place: string | null | undefined): boolean {
+  return !!place && CONAKRY_COMMUNES.includes(place);
+}
+
+/** La ville d'une valeur enregistrée : « Ratoma » → « Conakry ». */
+export function cityOf(place: string): string {
+  return isConakryCommune(place) ? 'Conakry' : place;
+}
+
+/** Libellé lisible d'une valeur : « Ratoma, Conakry » ou « Kindia ». */
+export function placeLabel(place: string): string {
+  return isConakryCommune(place) ? `${place}, Conakry` : place;
+}
+
 const GUINEA_CENTER: [number, number] = [-11.0, 10.0]; // [lng, lat] — Mapbox uses lng-first
 const GUINEA_ZOOM = 5.5;
 

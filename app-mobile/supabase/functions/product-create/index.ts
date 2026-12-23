@@ -19,6 +19,8 @@ interface Body {
   is_gift?: boolean;
   /** Declinaisons taille / couleur. Absentes = annonce simple. */
   variants?: VariantBody[];
+  /** La photo de chaque couleur : { couleur: URL d'une des `photos` }. */
+  color_photos?: ColorPhotos;
   category: string;
   condition: 'neuf' | 'occasion' | 'reconditionné';
   photos: string[];
@@ -33,7 +35,10 @@ interface Body {
   shop_lng?: number;
 }
 
-import { validVariants, variantsPayload, type VariantBody } from '@shared/variants.ts';
+import {
+  cleanColorPhotos, validColorPhotos, validVariants, variantColors, variantsPayload,
+  type ColorPhotos, type VariantBody,
+} from '@shared/variants.ts';
 
 const URL_RE = /^https?:\/\/[^\s]{8,500}$/i;
 
@@ -50,6 +55,7 @@ function valid(b: unknown): b is Body {
   if (x.description !== undefined && (typeof x.description !== 'string' || x.description.length > 2000)) return false;
   if (x.is_gift !== undefined && typeof x.is_gift !== 'boolean') return false;
   if (!validVariants(x.variants)) return false;
+  if (!validColorPhotos(x.color_photos)) return false;
   // UN DON A UN PRIX DE ZERO, et c'est le SEUL cas ou zero est accepte. La
   // base pose la meme regle dans les deux sens (products_gift_price_check) :
   // ici on refuse tot, avec un message, plutot que de laisser remonter une
@@ -182,6 +188,11 @@ Deno.serve(makePost<Body>('/v1/products/create', valid, async ({ sb, body, req }
     // plus courant, et il ne peut JAMAIS trop promettre.
     stock: body.is_gift ? (body.stock ?? 1) : (body.stock ?? null),
     status: stageInactive ? 'pending' : 'active',
+    // Pose seulement quand il y a une matrice : une annonce simple ne touche
+    // pas a la colonne et garde son defaut {}.
+    ...(stageInactive && body.color_photos
+      ? { color_photos: cleanColorPhotos(body.color_photos, body.photos, variantColors(body.variants)) }
+      : {}),
   };
   const { data, error } = await sb
     .from('products')

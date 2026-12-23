@@ -12,7 +12,7 @@ function valid(b: unknown): b is Body {
 Deno.serve(makePost<Body>('/v1/products/get', valid, async ({ sb, body }) => {
   const { data, error } = await sb
     .from('products')
-    .select('id, shop_id, title, description, price_minor, category, condition, status, photos, video_url, boosted, view_count, fav_count, city, district, stock, is_gift, has_variants, variant_sizes, variant_colors, created_at')
+    .select('id, shop_id, title, description, price_minor, category, condition, status, photos, video_url, boosted, view_count, fav_count, city, district, stock, is_gift, has_variants, variant_sizes, variant_colors, color_photos, created_at')
     .eq('id', body.id)
     .maybeSingle();
   if (error) {
@@ -45,10 +45,22 @@ Deno.serve(makePost<Body>('/v1/products/get', valid, async ({ sb, body }) => {
     .order('id', { ascending: true });
   if (eVar) console.error('[get-product] variants error:', eVar);
 
+  // LA PHOTO DE CHAQUE COULEUR, filtree sur les photos ENCORE presentes : un
+  // vendeur peut avoir retire une photo depuis un bundle qui ignore ce champ.
+  const photos = ((data as { photos?: string[] | null }).photos ?? []);
+  const colorPhotos: Record<string, string> = {};
+  const rawCp = (data as { color_photos?: unknown }).color_photos;
+  if (rawCp && typeof rawCp === 'object' && !Array.isArray(rawCp)) {
+    for (const [c, u] of Object.entries(rawCp as Record<string, unknown>)) {
+      if (typeof u === 'string' && photos.includes(u)) colorPhotos[c] = u;
+    }
+  }
+
   return {
     body: {
       product: {
         ...mapProduct(data as ProductRow),
+        colorPhotos,
         variants: ((variants as { id: string; size: string; color: string; stock: number | null }[] | null) ?? [])
           .map((v) => ({ id: v.id, size: v.size, color: v.color, stock: v.stock })),
       },

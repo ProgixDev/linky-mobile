@@ -9,6 +9,7 @@ import { throwApi } from '@shared/errors.ts';
 import { tryGetUser } from '@shared/auth.ts';
 import { loadBlockedIds } from '@shared/blocks.ts';
 import { mapProperty, type PropertyRow } from '@shared/catalog.ts';
+import { cityFilterValues } from '@shared/cities.ts';
 
 interface Cursor { created_at: string; id: string }
 
@@ -78,7 +79,8 @@ Deno.serve(makePost<Body>('/v1/properties/list', valid, async ({ sb, body, req }
   if (!body.owner_id) q = q.eq('status', 'active');
 
   if (body.type)                       q = q.eq('type', body.type);
-  if (body.city)                       q = q.eq('city', body.city);
+  // « Conakry » couvre ses 13 communes (client 2026-12-23).
+  if (body.city)                       q = q.in('city', cityFilterValues(body.city.trim()));
   if (body.owner_id)                   q = q.eq('owner_id', body.owner_id);
   if (body.shop_id)                    q = q.eq('shop_id', body.shop_id);
   if (body.bedrooms_min !== undefined) q = q.gte('bedrooms', body.bedrooms_min);

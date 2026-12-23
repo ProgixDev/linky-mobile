@@ -161,6 +161,11 @@ export interface Product {
    * jointure, et l'écran d'une fiche n'en ouvre qu'une à la fois.
    */
   variants?: ProductVariant[];
+  /**
+   * La photo de chaque couleur : { couleur: URL d'une des `photos` }
+   * (client 2026-12-23). get-product SEULEMENT, comme `variants`.
+   */
+  colorPhotos?: Record<string, string>;
   createdAt: string;
 }
 

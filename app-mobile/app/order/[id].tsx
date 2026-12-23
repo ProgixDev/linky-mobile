@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -18,6 +18,9 @@ import { useOrder } from '../../src/data/queries';
 import { useAuth } from '../../src/stores/auth';
 import { OrderResolutionBanner } from '../../src/components/orders/OrderResolutionBanner';
 import { DetailStateScreen } from '../../src/components/feedback/DetailState';
+import { useToast } from '../../src/components/feedback/Toast';
+import { useShop } from '../../src/data/queries/shops';
+import { orderInvoiceAvailable, shareOrderInvoicePdf } from '../../src/lib/orderInvoicePdf';
 
 // Phase I.9 — stage display label resolved via i18n at render. The
 // eventLabel matchers (used to find the row in order.events) stay FR-only
@@ -43,6 +46,12 @@ export default function OrderRoute() {
   const { t } = useTranslation();
   const { data: order, isLoading, isError, refetch } = useOrder(id);
   const meId = useAuth((s) => s.user?.id ?? s.authUserId);
+  const meName = useAuth((s) => s.user?.display_name ?? '');
+  // Le nom de la boutique, pour la facture. Meme cle que la fiche produit : en
+  // general deja en cache.
+  const { data: shop } = useShop(order?.shopId);
+  const { show } = useToast();
+  const [invoiceBusy, setInvoiceBusy] = useState(false);
   const STAGES = useMemo(() => STAGE_DEFS.map((s) => ({ ...s, label: t(s.labelKey) })), [t]);
 
   if (isLoading || isError || !order) {
@@ -191,6 +200,33 @@ export default function OrderRoute() {
             </Text>
           </View>
         </Card>
+
+        {/* TELECHARGER LA FACTURE (client 2026-12-23, « comme dans la partie
+            Immo »). Acheteur seulement, commande payee seulement : voir
+            src/lib/orderInvoicePdf.ts. Masque sur un binaire sans le module
+            d'impression, au lieu d'une action qui echouerait. */}
+        {isBuyer && orderInvoiceAvailable(order) && (
+          <Button
+            variant="outline"
+            block
+            style={{ marginTop: 12 }}
+            label={invoiceBusy ? t('order.preparingInvoice') : t('order.downloadInvoice')}
+            leading={<I.download size={16} color={colors.text} />}
+            disabled={invoiceBusy}
+            onPress={async () => {
+              setInvoiceBusy(true);
+              try {
+                const err = await shareOrderInvoicePdf(order, {
+                  shopName: shop?.name,
+                  buyerName: meName,
+                });
+                if (err) show(err, 'danger');
+              } finally {
+                setInvoiceBusy(false);
+              }
+            }}
+          />
+        )}
 
         {/* Mode de réception (client 2026-07-30). 'delivery' par défaut pour les
             commandes historiques sans le champ. */}

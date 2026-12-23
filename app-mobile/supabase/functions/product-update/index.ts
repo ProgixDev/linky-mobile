@@ -7,7 +7,10 @@ import { requireUser } from '@shared/auth.ts';
 import { mapProduct, type ProductRow } from '@shared/catalog.ts';
 import { isValidCategory, isValidCondition } from '@shared/categories.ts';
 
-import { validVariants, variantsPayload, type VariantBody } from '@shared/variants.ts';
+import {
+  cleanColorPhotos, validColorPhotos, validVariants, variantColors, variantsPayload,
+  type ColorPhotos, type VariantBody,
+} from '@shared/variants.ts';
 
 interface Body {
   id: string;
@@ -16,6 +19,8 @@ interface Body {
   price_minor?: number;
   is_gift?: boolean;
   variants?: VariantBody[];
+  /** La photo de chaque couleur. Absent = inchangé (bundles antérieurs). */
+  color_photos?: ColorPhotos;
   category?: string;
   condition?: 'neuf' | 'occasion' | 'reconditionné';
   photos?: string[];
@@ -37,6 +42,7 @@ function valid(b: unknown): b is Body {
   if (x.description !== undefined && (typeof x.description !== 'string' || x.description.length > 2000)) return false;
   if (x.is_gift !== undefined && typeof x.is_gift !== 'boolean') return false;
   if (!validVariants(x.variants)) return false;
+  if (!validColorPhotos(x.color_photos)) return false;
   if (x.price_minor !== undefined && (typeof x.price_minor !== 'number' || !Number.isInteger(x.price_minor) || x.price_minor < 0 || x.price_minor > 1e12)) return false;
   if (x.category !== undefined && !isValidCategory(x.category)) return false;
   if (x.condition !== undefined && !isValidCondition(x.condition)) return false;
@@ -58,7 +64,7 @@ Deno.serve(makePost<Body>('/v1/products/update', valid, async ({ sb, body, req }
 
   // Ownership check: product → shop → owner. Single join via the FK.
   const { data: own, error: eOwn } = await sb
-    .from('products').select('id, shop_id, status, has_variants, stock, shops!inner(owner_id)')
+    .from('products').select('id, shop_id, status, has_variants, stock, photos, shops!inner(owner_id)')
     .eq('id', body.id).maybeSingle();
   if (eOwn) throwApi('INTERNAL_ERROR', 500, 'Erreur base de données');
   if (!own) throwApi('PRODUCT_NOT_FOUND', 404, 'Produit introuvable.');
@@ -135,6 +141,18 @@ Deno.serve(makePost<Body>('/v1/products/update', valid, async ({ sb, body, req }
       ? (patch.stock as number | null)
       : ((own as { stock?: number | null }).stock ?? null);
     if (resulting === null) patch.stock = 1;
+  }
+  // LA PHOTO DE CHAQUE COULEUR. Une matrice retiree emporte ses photos ;
+  // sinon on ne garde que les couleurs et les photos encore presentes. Absent
+  // du corps (bundle anterieur) = la colonne n'est pas touchee.
+  if (body.variants !== undefined && body.variants.length === 0) {
+    patch.color_photos = {};
+  } else if (body.color_photos !== undefined) {
+    patch.color_photos = cleanColorPhotos(
+      body.color_photos,
+      body.photos ?? ((own as { photos?: string[] | null }).photos ?? []),
+      body.variants !== undefined ? variantColors(body.variants) : undefined,
+    );
   }
   if (body.city !== undefined)        patch.city = body.city.trim();
   if (body.district !== undefined)    patch.district = body.district === null ? null : body.district.trim() || null;

@@ -3,9 +3,9 @@
 // a `replies` array (oldest-first). apiPost defaults authed:true; the list is a
 // public read (authed:false) but still forwards the bearer if present so the
 // server can compute likedByMe.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { apiPost } from '../../lib/api';
-import type { Comment } from '../types';
+import type { Comment, DiscoverItem } from '../types';
 
 export type CommentKind = 'product' | 'property';
 
@@ -27,6 +27,29 @@ export function useListingComments(kind: CommentKind, listingId: string | undefi
       return comments;
     },
   });
+}
+
+/**
+ * LE COMPTEUR DU FIL DÉCOUVRIR (client 2026-12-23 : « le badge reste à 0 après
+ * un commentaire »). Le fil garde sa page en cache et ne la recharge pas au
+ * retour des commentaires ; on incrémente donc le compteur de l'annonce dans
+ * les deux caches du fil, sans refetch (qui ramènerait l'utilisateur en haut).
+ * Le serveur compte réponses comprises : on fait pareil.
+ */
+function bumpDiscoverCommentCount(qc: QueryClient, listingId: string) {
+  const bump = (it: DiscoverItem): DiscoverItem =>
+    it.item.id === listingId
+      ? ({ ...it, item: { ...it.item, commentCount: (it.item.commentCount ?? 0) + 1 } } as DiscoverItem)
+      : it;
+  qc.setQueriesData<InfiniteData<{ items: DiscoverItem[] }>>(
+    { queryKey: ['discover-infinite'] },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((pg) => ({ ...pg, items: pg.items.map(bump) })),
+      },
+  );
+  qc.setQueriesData<DiscoverItem[]>({ queryKey: ['discover-feed'] }, (list) => list?.map(bump));
 }
 
 export function useAddComment() {
@@ -57,6 +80,7 @@ export function useAddComment() {
         return [comment, ...prev];
       });
       qc.invalidateQueries({ queryKey: ['listing-comments', kind, listingId] });
+      bumpDiscoverCommentCount(qc, listingId);
     },
   });
 }

@@ -21,3 +21,22 @@ const GUINEA_CITY_SET = new Set<string>(GUINEA_CITY_LIST);
 export function isKnownGuineaCity(city: string): boolean {
   return GUINEA_CITY_SET.has(city);
 }
+
+/**
+ * Les 13 communes du Grand Conakry. Une annonce de Ratoma enregistre
+ * city='Ratoma' : la commune EST la valeur, Conakry est la ville qui la
+ * contient (client 2026-12-23 : « Ville → Commune → Quartier »).
+ */
+export const CONAKRY_COMMUNES: ReadonlyArray<string> = [
+  'Kaloum', 'Dixinn', 'Matam', 'Ratoma', 'Matoto',
+  'Lambanyi', 'Sonfonia', 'Gbessia', 'Tombolia', 'Kagbelen', 'Sanoyah', 'Manéah', 'Kassa',
+];
+
+/**
+ * Les valeurs `city` qu'un filtre doit accepter. Filtrer sur « Conakry » doit
+ * montrer TOUTE la capitale — les annonces posées sur la ville entière ET celles
+ * posées sur une de ses communes ; filtrer sur une commune ne montre qu'elle.
+ */
+export function cityFilterValues(city: string): string[] {
+  return city === 'Conakry' ? ['Conakry', ...CONAKRY_COMMUNES] : [city];
+}

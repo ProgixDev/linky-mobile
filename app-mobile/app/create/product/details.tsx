@@ -67,6 +67,7 @@ export default function CreateProductDetailsRoute() {
           <View style={{ gap: 12 }}>
             <Input
               label={t('create.fieldTitle')}
+              strongLabel
               value={state.title}
               onChangeText={(txt) => state.set('title', txt.slice(0, 30))}
               maxLength={30}
@@ -82,11 +83,7 @@ export default function CreateProductDetailsRoute() {
                   marginBottom: 5,
                 }}
               >
-                <Text
-                  variant="micro"
-                  tone="muted"
-                  style={{ textTransform: 'none', letterSpacing: 0 }}
-                >
+                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>
                   {t('create.fieldDescription')}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -171,6 +168,7 @@ export default function CreateProductDetailsRoute() {
                 <View style={{ flex: 1 }}>
                   <Input
                     label={t('create.fieldPrice')}
+                    strongLabel
                     value={new Intl.NumberFormat('fr-FR').format(state.priceGnf)}
                     onChangeText={(txt) => state.set('priceGnf', Number(txt.replace(/\D/g, '')) || 0)}
                     keyboardType="number-pad"
@@ -189,6 +187,7 @@ export default function CreateProductDetailsRoute() {
               <View style={state.isGift ? { flex: 1 } : { width: 100 }}>
                 <Input
                   label={t('create.fieldQuantity')}
+                  strongLabel
                   value={String(state.quantity)}
                   // `|| 1` reecrivait silencieusement le 0 en 1 : un vendeur qui
                   // declarait « aucun exemplaire » se retrouvait avec un article
@@ -216,15 +215,12 @@ export default function CreateProductDetailsRoute() {
                 value={state.variants}
                 onChange={(next) => state.set('variants', next)}
                 fallbackStock={state.quantity}
+                photos={state.photos}
               />
             )}
 
             <View>
-              <Text
-                variant="micro"
-                tone="muted"
-                style={{ textTransform: 'none', letterSpacing: 0, marginBottom: 6 }}
-              >
+              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text, marginBottom: 6 }}>
                 {t('create.fieldCondition')}
               </Text>
               <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -248,7 +244,7 @@ export default function CreateProductDetailsRoute() {
 
             {/* City — required. Was never collected, so every product shipped
                 with city='' and was invisible to the Marché city filter. */}
-            <CitySelectField value={state.city} onChange={(c) => state.set('city', c)} />
+            <CitySelectField strongLabel value={state.city} onChange={(c) => state.set('city', c)} />
           </View>
         </ScrollView>
 

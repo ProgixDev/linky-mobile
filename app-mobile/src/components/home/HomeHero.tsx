@@ -16,7 +16,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { NetworkStateType, addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { HOME_HERO_AUTOPLAY_ENABLED, HOME_HERO_VIDEO_ENABLED } from '../../lib/flags';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { ArrowRight, CalendarCheck, Play, ShoppingBag, Store, Users } from 'lucide-react-native';
@@ -97,15 +96,15 @@ import type { DiscoverItem } from '../../data/types';
  * ┌─ LA RÈGLE DE LA 3G ─────────────────────────────────────────────────────┐
  * Une vidéo qui démarre seule sur la première page consomme le forfait de
  * quelqu'un qui n'a rien demandé. Donc :
- *   - lecture automatique UNIQUEMENT en wifi (ou filaire), toujours muette, et
- *     pas du tout en production tant que HOME_HERO_AUTOPLAY_ENABLED le dit ;
+ *   - lecture automatique toujours muette, sur tout réseau depuis le
+ *     2026-12-23 (demande du client, même règle que Découvrir), coupée par
+ *     l'Économiseur de données et par HOME_HERO_AUTOPLAY_ENABLED (iOS) ;
  *   - sinon, l'image et un bouton lecture : la vidéo ne se lit que si on la
  *     DEMANDE d'un appui. Un second appui ouvre l'annonce (ou le lien de la pub) ;
  *   - un seul lecteur à la fois, celui de la diapositive visible. Les autres
  *     ne chargent rien. Quitter l'accueil arrête la vidéo demandée.
- * Un réseau encore inconnu au démarrage compte comme NON wifi : dans le doute,
- * on n'entame pas le forfait. Et l'Économiseur de données (Réglages) coupe la
- * lecture automatique partout, wifi compris — comme sur le fil Découvrir.
+ * L'Économiseur de données (Réglages) coupe la lecture automatique partout —
+ * comme sur le fil Découvrir ; la vidéo se lit alors d'un appui.
  * Une vidéo passe à la diapositive suivante à SA fin. Lancée seule, une vidéo
  * d'annonce (souvent longue) cède la place au bout de 15 s ; demandée d'un
  * appui, elle va jusqu'au bout.
@@ -397,14 +396,18 @@ export function HomeHero() {
   const { data: products } = usePopularProducts(4, scope !== 'properties');
   const { data: properties } = useNearbyProperties(3, scope !== 'products');
 
-  const onNetworkWifi = useOnWifi(HOME_HERO_AUTOPLAY_ENABLED);
-  // L'Économiseur de données l'emporte sur le wifi : quelqu'un qui l'a activé
-  // a dit qu'il ne voulait pas de vidéo qui se lance seule, point.
+  // 2026-12-23 — LA VIDÉO JOUE SEULE, SUR TOUT RÉSEAU (client : « c'est la
+  // vidéo qui joue, c'est plus stylé »). Même règle que le fil Découvrir, qui
+  // lit déjà ses vidéos sans regarder le réseau : muette, seulement la
+  // diapositive visible, seulement accueil à l'écran, coupée au bout de 15 s
+  // pour une annonce. L'Économiseur de données reste l'interrupteur de
+  // quiconque veut ménager son forfait. Le module réseau natif n'est plus
+  // appelé du tout.
   const dataSaver = usePrefs((s) => s.dataSaver);
   // L'accueil doit être À L'ÉCRAN : un lecteur qui continue de tourner quand on
   // est passé sur Découvrir (qui a ses propres lecteurs) consomme pour rien.
   const focused = useIsFocused();
-  const canAutoplay = !dataSaver && onNetworkWifi && focused;
+  const canAutoplay = HOME_HERO_AUTOPLAY_ENABLED && !dataSaver && focused;
   // On attend les chiffres et les pubs : ensemble, ils décident de la tête du
   // carrousel. Des chiffres arrivés après coup s'inséreraient EN TÊTE, sous les
   // yeux de la personne. Le fil des vidéos, lui, n'est PAS attendu (plus lourd,
@@ -1383,24 +1386,3 @@ function HeroVideo({ uri, loop, onEnd }: { uri: string; loop: boolean; onEnd: ()
   );
 }
 
-/**
- * Vrai seulement en wifi (ou filaire). Tant que `enabled` est faux, AUCUN appel
- * au module réseau natif — ni lecture, ni écoute : c'est tout l'objet de
- * l'interrupteur, après l'écran gris du 2026-10-26.
- */
-function useOnWifi(enabled: boolean): boolean {
-  const [wifi, setWifi] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    const apply = (type?: NetworkStateType) =>
-      alive && setWifi(type === NetworkStateType.WIFI || type === NetworkStateType.ETHERNET);
-    getNetworkStateAsync().then((s) => apply(s.type)).catch(() => apply(undefined));
-    const sub = addNetworkStateListener((s) => apply(s.type));
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, [enabled]);
-  return wifi;
-}
