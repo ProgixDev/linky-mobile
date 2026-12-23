@@ -30,8 +30,18 @@ destination figée). Aucune dépendance (Node 18+), HTTPS par Caddy.
    systemctl daemon-reload && systemctl enable --now lengopay-relay
    cp Caddyfile /etc/caddy/Caddyfile && systemctl reload caddy
    ufw allow 22,80,443/tcp && ufw --force enable
+   # Sortir en IPv4 SEULEMENT : c'est elle qui est déclarée chez Lengopay.
+   printf 'net.ipv6.conf.all.disable_ipv6=1\nnet.ipv6.conf.default.disable_ipv6=1\n' > /etc/sysctl.d/99-no-ipv6.conf
+   sysctl --system
    ```
-   Vérifier : `curl https://relay.linkygroup.com/health` → `{"ok":true}`.
+   Vérifier : `curl https://relay.linkygroup.com/health` → `{"ok":true}`, et
+   `node -e "fetch('https://api64.ipify.org').then(r=>r.text()).then(console.log)"`
+   doit afficher l'IPv4 (pas une IPv6).
+
+   **Sans DNS** : `<ip-avec-tirets>.sslip.io` (ex. `178-104-204-250.sslip.io`)
+   pointe sur l'IP et obtient son certificat Let's Encrypt — c'est ce qui sert
+   en production depuis le 2026-12-24 (serveur `linky-relay`, Hetzner, projet du
+   client, CX23 Nuremberg, IPv4 178.104.204.250).
 4. **Lengopay** : tableau de bord → Mode Développeur → IP autorisées → ajouter
    l'IPv4 du serveur.
 5. **Supabase** (secrets des fonctions) :

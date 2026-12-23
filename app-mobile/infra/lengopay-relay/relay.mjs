@@ -17,6 +17,13 @@
 // le HTTPS devant. Voir LISEZ-MOI.md.
 import http from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
+import dns from 'node:dns';
+
+// IPv4 D'ABORD, ET SEULEMENT LUI. Lengopay (derrière Cloudflare) répond aussi
+// en IPv6, et le serveur en a une : Node sortait alors par l'IPv6 — que
+// Lengopay ne connaît pas — au lieu de l'IPv4 déclarée (constaté au montage,
+// 2026-12-24). Le serveur coupe aussi l'IPv6 (LISEZ-MOI) : deux verrous.
+dns.setDefaultResultOrder('ipv4first');
 
 const PORT = Number(process.env.PORT || 8787);
 const SECRET = process.env.RELAY_SECRET || '';
