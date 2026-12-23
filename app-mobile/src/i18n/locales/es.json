@@ -46,7 +46,21 @@
     "total": "Total",
     "amount": "Importe",
     "free": "Gratis",
-    "available": "Disponible"
+    "available": "Disponible",
+    "quartier": {
+      "label": "Barrio",
+      "placeholder": "Elegir el barrio",
+      "modalTitle": "Elige tu barrio",
+      "communeSub": "Comuna de {{commune}}",
+      "searchPlaceholder": "Buscar un barrio",
+      "empty": "Ningún barrio coincide.",
+      "other": "Otro barrio (escribirlo)",
+      "otherPlaceholder": "Nombre del barrio",
+      "otherConfirm": "Confirmar",
+      "backToList": "Volver a la lista",
+      "pickCityFirst": "Elige primero la comuna",
+      "a11yValue": "Barrio: {{quartier}}"
+    }
   },
   "a11y": {
     "back": "Atrás",

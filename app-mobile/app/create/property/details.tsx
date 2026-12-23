@@ -15,6 +15,8 @@ import { ProgressDots } from '../../../src/components/primitives/ProgressDots';
 import { TopBar } from '../../../src/components/nav/TopBar';
 import { StickyBottom } from '../../../src/components/nav/StickyBottom';
 import { CitySelectField } from '../../../src/components/forms/CitySelectField';
+import { quartierGroupsFor } from '../../../src/data/conakryQuartiers';
+import { QuartierSelectField } from '../../../src/components/forms/QuartierSelectField';
 import { useCreateListing } from '../../../src/stores/createListing';
 import { useGenerateDescription } from '../../../src/data/queries';
 import { useToast } from '../../../src/components/feedback/Toast';
@@ -242,7 +244,14 @@ export default function CreatePropertyDetailsRoute() {
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <CitySelectField value={state.city} onChange={(c) => state.set('city', c)} />
+                <CitySelectField
+                  value={state.city}
+                  onChange={(c) => {
+                    state.set('city', c);
+                    const list = quartierGroupsFor(c).flatMap((g) => g.quartiers);
+                    if (state.district && list.length > 0 && !list.includes(state.district)) state.set('district', '');
+                  }}
+                />
               </View>
               {!isTerrain && (
                 <View style={{ width: 100 }}>
@@ -256,7 +265,13 @@ export default function CreatePropertyDetailsRoute() {
               )}
             </View>
 
-            <Input label={t('create.fieldDistrict')} value={state.district} onChangeText={(txt) => state.set('district', txt)} placeholder={t('create.fieldDistrictPlaceholder')} />
+            <QuartierSelectField
+              city={state.city}
+              value={state.district}
+              onChange={(txt) => state.set('district', txt)}
+              label={t('create.fieldDistrict')}
+              placeholder={t('create.fieldDistrictPlaceholder')}
+            />
 
             {/* Distance au goudron — plain field like the others (the amber
                 « champ clé » hero box read as an error/warning; client ask

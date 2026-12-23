@@ -32,6 +32,8 @@ import { TopBar } from '../../../src/components/nav/TopBar';
 import { Skeleton } from '../../../src/components/primitives/Skeleton';
 import { ErrorStateView } from '../../../src/components/feedback/EmptyState';
 import { CitySelectField } from '../../../src/components/forms/CitySelectField';
+import { quartierGroupsFor } from '../../../src/data/conakryQuartiers';
+import { QuartierSelectField } from '../../../src/components/forms/QuartierSelectField';
 import { useProperty, useUpdateProperty } from '../../../src/data/queries';
 import { useRequestPhotoUploadUrl } from '../../../src/data/queries/products';
 import { useToast } from '../../../src/components/feedback/Toast';
@@ -586,7 +588,14 @@ export default function PropertyEditRoute() {
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <CitySelectField value={city} onChange={setCity} />
+                <CitySelectField
+                  value={city}
+                  onChange={(c) => {
+                    setCity(c);
+                    const list = quartierGroupsFor(c).flatMap((g) => g.quartiers);
+                    if (district && list.length > 0 && !list.includes(district)) setDistrict('');
+                  }}
+                />
               </View>
               {!isTerrain && (
                 <View style={{ width: 100 }}>
@@ -600,7 +609,13 @@ export default function PropertyEditRoute() {
               )}
             </View>
 
-            <Input label={t('propertyEdit.districtLabel')} value={district} onChangeText={setDistrict} placeholder={t('propertyEdit.districtPlaceholder')} />
+            <QuartierSelectField
+              city={city}
+              value={district}
+              onChange={setDistrict}
+              label={t('propertyEdit.districtLabel')}
+              placeholder={t('propertyEdit.districtPlaceholder')}
+            />
 
             <View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 }}>

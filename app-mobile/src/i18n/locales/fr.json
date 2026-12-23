@@ -46,7 +46,21 @@
     "total": "Total",
     "amount": "Montant",
     "free": "Gratuit",
-    "available": "Disponible"
+    "available": "Disponible",
+    "quartier": {
+      "label": "Quartier",
+      "placeholder": "Choisir le quartier",
+      "modalTitle": "Choisis ton quartier",
+      "communeSub": "Commune de {{commune}}",
+      "searchPlaceholder": "Rechercher un quartier",
+      "empty": "Aucun quartier ne correspond.",
+      "other": "Autre quartier (le saisir)",
+      "otherPlaceholder": "Nom du quartier",
+      "otherConfirm": "Valider",
+      "backToList": "Revenir à la liste",
+      "pickCityFirst": "Choisis d’abord la commune",
+      "a11yValue": "Quartier : {{quartier}}"
+    }
   },
   "a11y": {
     "back": "Retour",

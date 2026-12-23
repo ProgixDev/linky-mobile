@@ -6,6 +6,8 @@
 // validates against the same names so a tampered client can't insert junk.
 const GUINEA_CITY_LIST: ReadonlyArray<string> = [
   'Conakry', 'Kaloum', 'Dixinn', 'Matam', 'Ratoma', 'Matoto',
+  // Les 8 autres communes du Grand Conakry (client 2026-12-23).
+  'Lambanyi', 'Sonfonia', 'Gbessia', 'Tombolia', 'Kagbelen', 'Sanoyah', 'Manéah', 'Kassa',
   'Boké', 'Boffa', 'Fria', 'Gaoual', 'Koundara',
   'Kindia', 'Coyah', 'Dubréka', 'Forécariah', 'Télimélé',
   'Labé', 'Koubia', 'Lélouma', 'Mali', 'Tougué',

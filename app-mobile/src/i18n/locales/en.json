@@ -46,7 +46,21 @@
     "total": "Total",
     "amount": "Amount",
     "free": "Free",
-    "available": "Available"
+    "available": "Available",
+    "quartier": {
+      "label": "Neighbourhood",
+      "placeholder": "Choose the neighbourhood",
+      "modalTitle": "Choose your neighbourhood",
+      "communeSub": "Commune of {{commune}}",
+      "searchPlaceholder": "Search a neighbourhood",
+      "empty": "No neighbourhood matches.",
+      "other": "Other neighbourhood (type it)",
+      "otherPlaceholder": "Neighbourhood name",
+      "otherConfirm": "Confirm",
+      "backToList": "Back to the list",
+      "pickCityFirst": "Choose the commune first",
+      "a11yValue": "Neighbourhood: {{quartier}}"
+    }
   },
   "a11y": {
     "back": "Back",

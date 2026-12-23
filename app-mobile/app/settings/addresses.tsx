@@ -11,6 +11,8 @@ import { Switch } from '../../src/components/primitives/Switch';
 import { Skeleton } from '../../src/components/primitives/Skeleton';
 import { ScreenHeader } from '../../src/components/nav/ScreenHeader';
 import { CitySelectField } from '../../src/components/forms/CitySelectField';
+import { quartierGroupsFor } from '../../src/data/conakryQuartiers';
+import { QuartierSelectField } from '../../src/components/forms/QuartierSelectField';
 import { LocationMapPicker } from '../../src/components/location/LocationMapPicker';
 import { ErrorStateView } from '../../src/components/feedback/EmptyState';
 import {
@@ -530,7 +532,25 @@ function AddressSheet({
               style={inputStyle(colors)}
             />
 
-            <CitySelectField label={t('settings.addresses.cityLabel')} value={city} onChange={setCity} />
+            <CitySelectField
+              label={t('settings.addresses.cityLabel')}
+              value={city}
+              onChange={(c) => {
+                setCity(c);
+                // Un quartier qui n'appartient pas à la nouvelle commune est retiré.
+                const list = quartierGroupsFor(c).flatMap((g) => g.quartiers);
+                if (district && list.length > 0 && !list.includes(district)) setDistrict('');
+              }}
+            />
+
+            {/* Le quartier juste sous sa commune, choisi dans la liste (client 2026-12-23). */}
+            <QuartierSelectField
+              city={city}
+              value={district}
+              onChange={(v) => setDistrict(v.slice(0, 80))}
+              label={t('settings.addresses.districtLabel')}
+              placeholder={t('settings.addresses.districtPlaceholder')}
+            />
 
             <FieldLabel text={t('settings.addresses.locationLabel')} />
             <LocationMapPicker
@@ -559,15 +579,6 @@ function AddressSheet({
                 </Text>
               </View>
             )}
-
-            <FieldLabel text={t('settings.addresses.districtLabel')} />
-            <TextInput
-              value={district}
-              onChangeText={(v) => setDistrict(v.slice(0, 80))}
-              placeholder={t('settings.addresses.districtPlaceholder')}
-              placeholderTextColor={colors.textFaint}
-              style={inputStyle(colors)}
-            />
 
             <FieldLabel text={t('settings.addresses.detailsLabel')} />
             <TextInput

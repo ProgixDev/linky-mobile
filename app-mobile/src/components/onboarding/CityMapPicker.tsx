@@ -38,7 +38,7 @@ const REGIONS = [
 ] as const;
 type Region = (typeof REGIONS)[number];
 
-// All 33 prefecture capitals of Guinea + Conakry's 5 communes + the rollup
+// All 33 prefecture capitals of Guinea + Greater Conakry's 13 communes + the rollup
 // "Conakry" entry (kept for backwards-compat with existing properties that
 // store city='Conakry'). The 8 administrative regions share their names with
 // their capital cities. Conakry communes (Kaloum / Dixinn / Matam / Ratoma /
@@ -51,6 +51,17 @@ export const GUINEA_CITIES: GuineaCity[] = [
   { name: 'Matam', region: 'Conakry', lat: 9.5483, lng: -13.6610 },
   { name: 'Ratoma', region: 'Conakry', lat: 9.5800, lng: -13.6550 },
   { name: 'Matoto', region: 'Conakry', lat: 9.5750, lng: -13.6011 },
+  // Les 8 autres communes du Grand Conakry (client 2026-12-23, avec leurs
+  // quartiers : src/data/conakryQuartiers.ts). Coordonnées vérifiées sur deux
+  // sources (Mapbox, OpenStreetMap) le 2026-12-23 — pas devinées.
+  { name: 'Lambanyi', region: 'Conakry', lat: 9.6446, lng: -13.6136 },
+  { name: 'Sonfonia', region: 'Conakry', lat: 9.6617, lng: -13.5626 },
+  { name: 'Gbessia', region: 'Conakry', lat: 9.5693, lng: -13.6340 },
+  { name: 'Tombolia', region: 'Conakry', lat: 9.6463, lng: -13.5482 },
+  { name: 'Kagbelen', region: 'Conakry', lat: 9.7256, lng: -13.5019 },
+  { name: 'Sanoyah', region: 'Conakry', lat: 9.7228, lng: -13.4828 },
+  { name: 'Manéah', region: 'Conakry', lat: 9.7204, lng: -13.4093 },
+  { name: 'Kassa', region: 'Conakry', lat: 9.4768, lng: -13.7490 },
   { name: 'Boké', region: 'Boké', lat: 10.9333, lng: -14.3 },
   { name: 'Boffa', region: 'Boké', lat: 10.1667, lng: -14.0333 },
   { name: 'Fria', region: 'Boké', lat: 10.3667, lng: -13.5833 },
