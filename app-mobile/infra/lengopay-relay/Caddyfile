@@ -1,0 +1,6 @@
+# HTTPS automatique (Let's Encrypt) devant le relais.
+# Remplacer le nom par le sous-domaine dont l'enregistrement A pointe sur l'IP
+# fixe du serveur.
+relay.linkygroup.com {
+	reverse_proxy 127.0.0.1:8787
+}

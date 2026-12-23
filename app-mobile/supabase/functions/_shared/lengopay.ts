@@ -56,11 +56,32 @@ const TIMEOUT_MS = 10_000;
 async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  // Un appel qui part par le relais porte son secret — et SEULEMENT celui-là :
+  // le secret ne doit jamais atteindre Lengopay directement.
+  const relay = relayBase();
+  const headers = relay && url.startsWith(relay)
+    ? { ...(init.headers as Record<string, string> | undefined), 'X-Linky-Relay-Secret': relaySecret() }
+    : init.headers;
   try {
-    return await fetch(url, { ...init, signal: ctrl.signal });
+    return await fetch(url, { ...init, headers, signal: ctrl.signal });
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ── LE RELAIS À IP FIXE (2026-12-23) ────────────────────────────────────────
+// En v3, Lengopay REFUSE tout versement qui ne vient pas d'une IP déclarée
+// dans son tableau de bord (403 « Payouts require an IP whitelist »). Les
+// fonctions Supabase n'ont pas d'IP de sortie fixe : les appels de VERSEMENT
+// passent donc par un petit serveur à IP fixe (infra/lengopay-relay), dont
+// l'IP est déclarée chez Lengopay. Les encaissements n'en ont pas besoin et
+// partent en direct. Sans LINKY_LENGOPAY_RELAY_URL, rien ne change.
+function relayBase(): string {
+  return (Deno.env.get('LINKY_LENGOPAY_RELAY_URL') ?? '').replace(/\/+$/, '');
+}
+
+function relaySecret(): string {
+  return Deno.env.get('LINKY_LENGOPAY_RELAY_SECRET') ?? '';
 }
 
 function baseUrl(): string {
@@ -104,6 +125,10 @@ function apiUrl(path: string): string {
     }
     const v3 = V3_PATHS[path];
     if (!v3) throw new Error(`Lengopay v3 : pas d'équivalent connu pour ${path}`);
+    // Les VERSEMENTS par le relais à IP fixe, quand il est configuré.
+    if (v3.startsWith('/api/v3/payouts') && relayBase() && relaySecret()) {
+      return `${relayBase()}${v3}`;
+    }
     return `${baseUrl()}${v3}`;
   }
   return `${baseUrl()}${path}`;

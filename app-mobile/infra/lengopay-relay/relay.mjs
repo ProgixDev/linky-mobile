@@ -1,0 +1,89 @@
+// Relais à IP fixe pour les VERSEMENTS Lengopay v3 (2026-12-23).
+//
+// Lengopay refuse tout versement v3 qui ne vient pas d'une IP déclarée dans son
+// tableau de bord. Les fonctions Supabase n'ont pas d'IP de sortie fixe ; ce
+// serveur, lui, en a une. Il ne fait QU'UNE chose : relayer les appels de
+// versement vers Lengopay, tels quels, pour qui connaît le secret.
+//
+// Garde-fous :
+//   - secret partagé (en-tête X-Linky-Relay-Secret), comparaison à temps constant ;
+//   - liste blanche de chemins : /api/v3/payouts, /status, /transactions — rien
+//     d'autre ne sort d'ici, même avec le secret ;
+//   - destination FIGÉE (portal.lengopay.com) : impossible de s'en servir pour
+//     joindre un autre hôte ;
+//   - aucun corps ni en-tête Authorization n'est journalisé.
+//
+// Aucune dépendance : Node 18+ suffit. Écoute en local ; Caddy (Caddyfile) pose
+// le HTTPS devant. Voir LISEZ-MOI.md.
+import http from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
+
+const PORT = Number(process.env.PORT || 8787);
+const SECRET = process.env.RELAY_SECRET || '';
+const UPSTREAM = 'https://portal.lengopay.com';
+const ALLOWED = /^\/api\/v3\/payouts(\/status|\/transactions)?$/;
+const MAX_BODY = 64 * 1024;
+const TIMEOUT_MS = 15_000;
+
+if (SECRET.length < 32) {
+  console.error('RELAY_SECRET absent ou trop court (32 caractères minimum).');
+  process.exit(1);
+}
+
+function secretOk(got) {
+  const a = Buffer.from(String(got || ''));
+  const b = Buffer.from(SECRET);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function send(res, status, obj) {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(obj));
+}
+
+const server = http.createServer(async (req, res) => {
+  const started = Date.now();
+  const path = (req.url || '').split('?')[0];
+  const query = (req.url || '').includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+
+  if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true });
+  if (!secretOk(req.headers['x-linky-relay-secret'])) return send(res, 401, { error: 'relay_secret' });
+  if (!ALLOWED.test(path)) return send(res, 404, { error: 'relay_path' });
+  if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { error: 'relay_method' });
+
+  const chunks = [];
+  let size = 0;
+  for await (const c of req) {
+    size += c.length;
+    if (size > MAX_BODY) return send(res, 413, { error: 'relay_body' });
+    chunks.push(c);
+  }
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const upstream = await fetch(UPSTREAM + path + query, {
+      method: req.method,
+      headers: {
+        'content-type': req.headers['content-type'] || 'application/json',
+        accept: req.headers['accept'] || 'application/json',
+        authorization: req.headers['authorization'] || '',
+      },
+      body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
+      signal: ctrl.signal,
+    });
+    const body = Buffer.from(await upstream.arrayBuffer());
+    res.writeHead(upstream.status, {
+      'content-type': upstream.headers.get('content-type') || 'application/json',
+    });
+    res.end(body);
+    console.log(`${new Date().toISOString()} ${req.method} ${path} -> ${upstream.status} ${Date.now() - started}ms`);
+  } catch (e) {
+    console.log(`${new Date().toISOString()} ${req.method} ${path} -> upstream_error ${e?.name || e}`);
+    send(res, 502, { error: 'relay_upstream' });
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
+server.listen(PORT, '127.0.0.1', () => console.log(`lengopay-relay sur 127.0.0.1:${PORT}`));

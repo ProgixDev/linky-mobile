@@ -1,0 +1,19 @@
+[Unit]
+Description=Linky - relais a IP fixe pour les versements Lengopay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=relay
+WorkingDirectory=/opt/lengopay-relay
+EnvironmentFile=/etc/lengopay-relay.env
+ExecStart=/usr/bin/node /opt/lengopay-relay/relay.mjs
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
