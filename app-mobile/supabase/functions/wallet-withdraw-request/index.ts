@@ -1,6 +1,8 @@
 import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
+import { payWithdrawal } from '@shared/withdrawal-payout-core.ts';
+import { lengopayConfigured } from '@shared/lengopay.ts';
 
 interface Body { currency: 'GNF' | 'EUR'; amount_minor: number; destination: string }
 
@@ -112,11 +114,68 @@ Deno.serve(makePost<Body>(
     });
     // `withdrawal` garde la forme d'avant (les binaires deja installes la
     // lisent) ; `withdrawals` porte une ligne par caisse touchee.
+
+    // ── VERSEMENT AUTOMATIQUE (client 2026-12-23) ─────────────────────────
+    // La demande est validée et les fonds sont RETENUS. Si l'automatisme est
+    // allumé et que le montant reste sous les plafonds, on verse tout de suite
+    // par Lengopay — même cœur que le bouton « Verser » de la console. Tout
+    // refus (plafond, destination illisible, caisse Pay Out vide, Lengopay qui
+    // dit non) laisse simplement la demande dans la file de la console :
+    // l'argent reste retenu, rien n'est perdu, un humain reprend.
+    const auto: Record<string, string> = {};
+    if (await autoPayoutAllowed(sb, userId, body)) {
+      for (const r of rows) {
+        const id = String(r.id);
+        try {
+          const res = await payWithdrawal(sb, id, 'wallet-withdraw-request:auto');
+          auto[id] = res.ok ? 'sent' : res.code;
+        } catch (e) {
+          console.error('[wallet-withdraw-request] auto payout threw:', e);
+          auto[id] = 'ERROR';
+        }
+      }
+    }
+
     return {
       body: {
         withdrawal: shape(rows[0]),
         withdrawals: rows.map(shape),
+        auto_payout: auto,
       },
     };
   },
 ));
+
+/**
+ * L'AUTOMATISME ET SES PLAFONDS. Éteint par défaut : il ne s'allume qu'avec
+ * LINKY_AUTO_PAYOUT=1, une fois le relais à IP fixe en place (sans lui Lengopay
+ * refuse tout versement v3). Les plafonds bornent ce qu'un compte volé pourrait
+ * vider sans regard humain ; au-delà, la demande attend la console.
+ *   LINKY_AUTO_PAYOUT_MAX_GNF    par demande         (défaut 2 000 000)
+ *   LINKY_AUTO_PAYOUT_DAILY_GNF  par vendeur, 24 h   (défaut 5 000 000)
+ */
+async function autoPayoutAllowed(
+  sb: Parameters<typeof payWithdrawal>[0],
+  userId: string,
+  body: Body,
+): Promise<boolean> {
+  if (Deno.env.get('LINKY_AUTO_PAYOUT') !== '1') return false;
+  if (body.currency !== 'GNF' || !lengopayConfigured()) return false;
+  const maxOne = Number(Deno.env.get('LINKY_AUTO_PAYOUT_MAX_GNF') ?? 2_000_000);
+  const maxDay = Number(Deno.env.get('LINKY_AUTO_PAYOUT_DAILY_GNF') ?? 5_000_000);
+  if (!(body.amount_minor <= maxOne)) return false;
+  // Ce qui est DÉJÀ parti (ou réservé) pour ce vendeur depuis 24 h.
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { data, error } = await sb
+    .from('withdrawal_requests')
+    .select('amount_minor')
+    .eq('user_id', userId)
+    .gte('payout_claimed_at', since);
+  if (error) {
+    console.error('[wallet-withdraw-request] daily cap read failed — pas d’automatisme:', error);
+    return false;
+  }
+  const already = ((data as { amount_minor: number | string }[] | null) ?? [])
+    .reduce((n, r) => n + Number(r.amount_minor), 0);
+  return already + body.amount_minor <= maxDay;
+}
