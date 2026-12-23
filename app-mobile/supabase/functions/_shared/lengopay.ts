@@ -71,11 +71,12 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
 
 // ── LE RELAIS À IP FIXE (2026-12-23) ────────────────────────────────────────
 // En v3, Lengopay REFUSE tout versement qui ne vient pas d'une IP déclarée
-// dans son tableau de bord (403 « Payouts require an IP whitelist »). Les
-// fonctions Supabase n'ont pas d'IP de sortie fixe : les appels de VERSEMENT
+// dans son tableau de bord (403 « Payouts require an IP whitelist »), et une
+// fois une IP déclarée, SEULES ces adresses peuvent utiliser la clé. Les
+// fonctions Supabase n'ont pas d'IP de sortie fixe : TOUS les appels à clé
 // passent donc par un petit serveur à IP fixe (infra/lengopay-relay), dont
-// l'IP est déclarée chez Lengopay. Les encaissements n'en ont pas besoin et
-// partent en direct. Sans LINKY_LENGOPAY_RELAY_URL, rien ne change.
+// l'IP est déclarée chez Lengopay. Les pages internes de leur portail (sans
+// clé) restent en direct. Sans LINKY_LENGOPAY_RELAY_URL, rien ne change.
 function relayBase(): string {
   return (Deno.env.get('LINKY_LENGOPAY_RELAY_URL') ?? '').replace(/\/+$/, '');
 }
@@ -120,16 +121,18 @@ const V3_PATHS: Record<string, string> = {
  *  clé ni version, ce sont les coulisses de leur page de paiement. */
 function apiUrl(path: string): string {
   if (lengopayUsesV3()) {
+    // TOUS les appels à clé passent par le relais à IP fixe quand il est
+    // configuré — pas seulement les versements. Leur tableau de bord le dit
+    // (« IP autorisées ») : « Seules ces adresses pourront utiliser votre clé ».
+    // Déclarer l'IP du relais en laissant les encaissements partir de Supabase
+    // (IP variable) les ferait TOUS refuser.
+    const root = relayBase() && relaySecret() ? relayBase() : baseUrl();
     if (path.startsWith('/api/getbalance/')) {
-      return `${baseUrl()}/api/v3/balance/${path.slice('/api/getbalance/'.length)}`;
+      return `${root}/api/v3/balance/${path.slice('/api/getbalance/'.length)}`;
     }
     const v3 = V3_PATHS[path];
     if (!v3) throw new Error(`Lengopay v3 : pas d'équivalent connu pour ${path}`);
-    // Les VERSEMENTS par le relais à IP fixe, quand il est configuré.
-    if (v3.startsWith('/api/v3/payouts') && relayBase() && relaySecret()) {
-      return `${relayBase()}${v3}`;
-    }
-    return `${baseUrl()}${v3}`;
+    return `${root}${v3}`;
   }
   return `${baseUrl()}${path}`;
 }

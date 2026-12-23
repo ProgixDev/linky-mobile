@@ -1,4 +1,4 @@
-// Relais à IP fixe pour les VERSEMENTS Lengopay v3 (2026-12-23).
+// Relais à IP fixe pour TOUS les appels à clé Lengopay v3 (2026-12-23/24).
 //
 // Lengopay refuse tout versement v3 qui ne vient pas d'une IP déclarée dans son
 // tableau de bord. Les fonctions Supabase n'ont pas d'IP de sortie fixe ; ce
@@ -7,8 +7,8 @@
 //
 // Garde-fous :
 //   - secret partagé (en-tête X-Linky-Relay-Secret), comparaison à temps constant ;
-//   - liste blanche de chemins : /api/v3/payouts, /status, /transactions — rien
-//     d'autre ne sort d'ici, même avec le secret ;
+//   - liste blanche de chemins : les points d'API v3 à clé (checkout, payments,
+//     payouts, balance) — rien d'autre ne sort d'ici, même avec le secret ;
 //   - destination FIGÉE (portal.lengopay.com) : impossible de s'en servir pour
 //     joindre un autre hôte ;
 //   - aucun corps ni en-tête Authorization n'est journalisé.
@@ -28,7 +28,16 @@ dns.setDefaultResultOrder('ipv4first');
 const PORT = Number(process.env.PORT || 8787);
 const SECRET = process.env.RELAY_SECRET || '';
 const UPSTREAM = 'https://portal.lengopay.com';
-const ALLOWED = /^\/api\/v3\/payouts(\/status|\/transactions)?$/;
+// Tous les points d'API À CLÉ de la v3 (une fois une IP déclarée chez Lengopay,
+// seule elle peut utiliser la clé) — et rien d'autre.
+const ALLOWED = new RegExp(
+  '^/api/v3/(' +
+    'checkout(/status|/transactions)?' +
+    '|payments(/finalize|/authenticate|/status)?' +
+    '|payouts(/status|/transactions)?' +
+    '|balance/[A-Za-z0-9_-]{1,64}' +
+  ')$',
+);
 const MAX_BODY = 64 * 1024;
 const TIMEOUT_MS = 15_000;
 
