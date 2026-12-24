@@ -932,7 +932,7 @@
     "status": {
       "placed": "TO PREPARE",
       "paid": "TO PREPARE",
-      "preparing": "ON THE WAY",
+      "preparing": "HANDOVER IN PROGRESS",
       "delivered": "DELIVERED",
       "released": "PAID",
       "disputed": "DISPUTE",
@@ -1610,8 +1610,8 @@
     "filterCompleted": "Done",
     "status": {
       "placed": "IN PROGRESS",
-      "paid": "PAID",
-      "preparing": "PREPARING",
+      "paid": "BEING PREPARED",
+      "preparing": "HANDOVER IN PROGRESS",
       "delivered": "DELIVERED",
       "released": "RELEASED",
       "disputed": "DISPUTE",

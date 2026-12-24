@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { orderListStatus } from '../../../src/lib/orderListStatus';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -69,7 +70,7 @@ export default function SellerOrdersIndex() {
   const filtered = (orders ?? []).filter((o) => {
     const f = FILTERS.find((x) => x.id === filter);
     if (!f?.statuses) return true;
-    return f.statuses.includes(o.status);
+    return f.statuses.includes(orderListStatus(o));
   });
 
   return (
@@ -187,10 +188,11 @@ function SellerOrderRow({ order, onPress }: { order: Order; onPress: () => void 
   const { colors } = useTheme();
   const { t } = useTranslation();
   // Phase I.8 — resolve labelKey at render so the status pill flips live.
-  const metaBase = STATUS_META[order.status];
+  const shownStatus = orderListStatus(order);
+  const metaBase = STATUS_META[shownStatus];
   const meta = metaBase
     ? { ...metaBase, label: t(metaBase.labelKey) }
-    : { ...STATUS_FALLBACK, label: order.status.toUpperCase() };
+    : { ...STATUS_FALLBACK, label: shownStatus.toUpperCase() };
   const pillBg =
     meta.tone === 'accent'
       ? colors.accentSoft
@@ -207,7 +209,7 @@ function SellerOrderRow({ order, onPress }: { order: Order; onPress: () => void 
         : meta.tone === 'danger'
           ? colors.danger
           : colors.textMuted;
-  const needsAction = order.status === 'paid' || order.status === 'placed';
+  const needsAction = shownStatus === 'paid' || shownStatus === 'placed';
 
   return (
     <Pressable

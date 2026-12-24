@@ -25,6 +25,7 @@ import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
 import { mapOrder, type OrderRow } from '@shared/catalog.ts';
+import { deliveryStatusByOrder } from '@shared/delivery-status.ts';
 
 interface Cursor { created_at: string; id: string }
 interface Body { status?: string; limit?: number; cursor?: Cursor }
@@ -76,5 +77,13 @@ Deno.serve(makePost<Body>('/v1/orders/list-seller', valid, async ({ sb, body, re
     : null;
   // Seller-only endpoint: scanToken is intentionally included on every row so
   // the seller UI can render the QR strip without a second round-trip per card.
-  return { body: { orders: rows.map((r) => mapOrder(r)), next_cursor } };
+  // Le statut de livraison accompagne chaque commande : la pastille de la
+  // liste suit ainsi le meme etat que le suivi (livreur parti = en remise).
+  const dlv = await deliveryStatusByOrder(sb, rows.map((r) => r.id));
+  return {
+    body: {
+      orders: rows.map((r) => ({ ...mapOrder(r), deliveryStatus: dlv.get(r.id) ?? null })),
+      next_cursor,
+    },
+  };
 }));

@@ -932,7 +932,7 @@
     "status": {
       "placed": "À PRÉPARER",
       "paid": "À PRÉPARER",
-      "preparing": "EN ROUTE",
+      "preparing": "EN COURS DE REMISE",
       "delivered": "LIVRÉE",
       "released": "PAYÉE",
       "disputed": "LITIGE",
@@ -1610,8 +1610,8 @@
     "filterCompleted": "Terminées",
     "status": {
       "placed": "EN COURS",
-      "paid": "PAYÉE",
-      "preparing": "EN PRÉPARATION",
+      "paid": "EN PRÉPARATION",
+      "preparing": "EN COURS DE REMISE",
       "delivered": "LIVRÉE",
       "released": "TERMINÉE",
       "disputed": "LITIGE",

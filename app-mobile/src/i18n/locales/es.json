@@ -932,7 +932,7 @@
     "status": {
       "placed": "POR PREPARAR",
       "paid": "POR PREPARAR",
-      "preparing": "EN CAMINO",
+      "preparing": "EN PROCESO DE ENTREGA",
       "delivered": "ENTREGADO",
       "released": "PAGADO",
       "disputed": "LITIGIO",
@@ -1610,8 +1610,8 @@
     "filterCompleted": "Terminados",
     "status": {
       "placed": "EN CURSO",
-      "paid": "PAGADO",
-      "preparing": "EN PREPARACIÓN",
+      "paid": "EN PREPARACIÓN",
+      "preparing": "EN PROCESO DE ENTREGA",
       "delivered": "ENTREGADO",
       "released": "COMPLETADO",
       "disputed": "LITIGIO",

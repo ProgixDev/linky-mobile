@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { orderListStatus } from '../../src/lib/orderListStatus';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -104,10 +105,11 @@ function OrderRow({ order, onPress }: { order: Order; onPress: () => void }) {
   const { t } = useTranslation();
   // Phase I.8 — resolve the labelKey at render time so the status pill flips
   // language live. Unknown statuses fall through to the raw uppercase code.
-  const metaBase = STATUS_META[order.status];
+  const shownStatus = orderListStatus(order);
+  const metaBase = STATUS_META[shownStatus];
   const meta = metaBase
     ? { ...metaBase, label: t(metaBase.labelKey) }
-    : { ...STATUS_FALLBACK, label: order.status.toUpperCase() };
+    : { ...STATUS_FALLBACK, label: shownStatus.toUpperCase() };
   return (
     <Pressable
       onPress={onPress}

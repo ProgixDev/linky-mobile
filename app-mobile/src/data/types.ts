@@ -319,6 +319,9 @@ export interface Order {
   /** Delivery summary — present on get-order responses for order participants.
    *  Name only (no livreur phone/PII). Drives the seller's pick/change UI. */
   delivery?: OrderDelivery | null;
+  /** Statut de la livraison, sur les LISTES seulement (list-my-orders,
+   *  list-seller-orders) : voir src/lib/orderListStatus.ts. */
+  deliveryStatus?: string | null;
   /** Whether the caller already reviewed this order (get-order) — gates the « Noter » CTA. */
   hasReviewed?: boolean;
   /** Every article of the order (same shop). Present from get-order; the legacy
