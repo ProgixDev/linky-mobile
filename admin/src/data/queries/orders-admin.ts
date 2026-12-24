@@ -18,6 +18,10 @@ export interface AdminOrder {
   status: AdminOrderStatus;
   created_at: string;
   product_snapshot: { title?: string } | null;
+  /** 'cod' = payée à la livraison : Linky ne détient rien, « Débloquer » la
+   *  clôt sans mouvement d'argent. Absent tant que list-orders-admin n'est pas
+   *  redéployée. */
+  payment_method?: string | null;
   buyer: { id: string; display_name: string | null } | null;
   seller: { id: string; display_name: string | null } | null;
 }

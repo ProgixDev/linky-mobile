@@ -20,7 +20,9 @@ function valid(b: unknown): b is Body {
 }
 
 const SELECT =
-  'id, reference, total_minor, status, created_at, product_snapshot, ' +
+  // payment_method : la console adapte « Débloquer » aux commandes en
+  // especes, qui se closent sans aucun mouvement d'argent (20261224_02).
+  'id, reference, total_minor, status, created_at, product_snapshot, payment_method, ' +
   'buyer:users!orders_buyer_id_fkey(id, display_name), ' +
   'seller:users!orders_seller_id_fkey(id, display_name)';
 

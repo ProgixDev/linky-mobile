@@ -74,6 +74,11 @@ export function ForceResolveDialog({
     );
   };
 
+  // PAYÉE À LA LIVRAISON : Linky ne détient rien sur cette commande. Le
+  // serveur la clôt sans aucun mouvement d'argent (migration 20261224_02) —
+  // parler de séquestre ou de remboursement ici tromperait l'admin.
+  const cod = order.payment_method === 'cod';
+
   const buyerLabel = order.buyer?.display_name ?? order.buyer?.id.slice(0, 8) ?? '—';
   const sellerLabel = order.seller?.display_name ?? order.seller?.id.slice(0, 8) ?? '—';
 
@@ -118,8 +123,9 @@ export function ForceResolveDialog({
           <div className="flex gap-2.5 rounded-xl bg-danger/8 p-3 text-xs text-danger">
             <AlertTriangle size={15} className="mt-px shrink-0" />
             <span>
-              L&apos;argent quitte le séquestre immédiatement. Cette action est définitive et
-              enregistrée à ton nom.
+              {cod
+                ? 'Commande payée en espèces à la livraison : aucun argent ne bouge. Cette action est définitive et enregistrée à ton nom.'
+                : 'L’argent quitte le séquestre immédiatement. Cette action est définitive et enregistrée à ton nom.'}
             </span>
           </div>
 
@@ -145,12 +151,18 @@ export function ForceResolveDialog({
                     />
                     <span>
                       <span className="font-bold">
-                        {o === 'refund' ? "Rembourser l'acheteur" : 'Libérer au vendeur'}
+                        {o === 'refund'
+                          ? cod ? 'Annuler la commande' : "Rembourser l'acheteur"
+                          : cod ? 'Clôturer comme livrée' : 'Libérer au vendeur'}
                       </span>
                       <span className="mt-0.5 block text-xs text-muted">
                         {o === 'refund'
-                          ? 'Prix, frais de service et de livraison rendus. Le stock repart en ligne.'
-                          : "Le vendeur reçoit le prix, la plateforme ses frais. À ne choisir qu'avec une preuve de remise."}
+                          ? cod
+                            ? 'L’acheteur n’a rien payé, rien à rendre. La course non commencée est annulée, le stock repart en ligne.'
+                            : 'Prix, frais de service et de livraison rendus. Le stock repart en ligne.'
+                          : cod
+                            ? 'Les espèces ont été remises au livreur. Rien n’est versé par Linky. À ne choisir qu’avec une preuve de remise.'
+                            : "Le vendeur reçoit le prix, la plateforme ses frais. À ne choisir qu'avec une preuve de remise."}
                       </span>
                     </span>
                   </label>
@@ -219,7 +231,7 @@ export function ForceResolveDialog({
             className="flex items-center gap-2 rounded-xl bg-black px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
           >
             {mutation.isPending && <Loader2 size={14} className="animate-spin" />}
-            {outcome === 'refund' ? 'Rembourser' : 'Libérer'}
+            {outcome === 'refund' ? (cod ? 'Annuler la commande' : 'Rembourser') : cod ? 'Clôturer' : 'Libérer'}
           </button>
         </div>
       </div>
