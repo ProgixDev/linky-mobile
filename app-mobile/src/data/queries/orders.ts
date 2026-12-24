@@ -93,9 +93,17 @@ export function useOrder(id: string | undefined) {
     // terminal states (released / refunded / cancelled / paid /
     // delivered / preparing / placed) so the typical case is unaffected
     // and the 3G bill stays flat. Payload is tiny.
+    //
+    // 'paid' aussi depuis le 2026-12-24 (30 s) : c'est la fenetre ou l'acheteur
+    // peut ANNULER, et elle se ferme sans lui (le vendeur marque l'envoi, le
+    // livreur recupere le colis). Sans ce rafraichissement le bouton
+    // « Annuler la commande » restait affiche apres coup et le serveur le
+    // refusait. Le sondage ne tourne que pendant que l'ecran est ouvert.
     refetchInterval: (query) => {
-      const env = query.state.data;
-      return env?.order?.status === 'disputed' ? 20_000 : false;
+      const status = query.state.data?.order?.status;
+      if (status === 'disputed') return 20_000;
+      if (status === 'paid') return 30_000;
+      return false;
     },
     refetchIntervalInBackground: false,
   });

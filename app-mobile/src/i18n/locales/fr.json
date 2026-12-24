@@ -1493,7 +1493,7 @@
     "successAutoReleaseValue": "J+5 si pas confirmé",
     "successContinueShopping": "Continuer mes achats",
     "trackOrder": "Suivre ma commande",
-    "openDispute": "Vous pouvez ouvrir un litige depuis la commande tant que vous n'avez pas confirmé la réception.",
+    "openDispute": "Tu peux ouvrir un litige depuis la commande tant que tu n’as pas confirmé la réception.",
     "confirmAccessTitle": "Cette commande n'existe pas ou vous n'y avez pas accès.",
     "confirmTakingLonger": "C'est plus long que prévu. Pas d'inquiétude : la commande se mettra à jour automatiquement dès que la confirmation arrive.",
     "confirmPaidJustNow": "Le paiement vient d'aboutir — votre commande est confirmée.",
@@ -2336,13 +2336,13 @@
     "dateSuffix": " le {{date}}",
     "buyer": {
       "refundedTitle": "Litige résolu",
-      "refundedBody": "{{amount}} remboursés sur votre portefeuille{{dateSuffix}}.",
+      "refundedBody": "{{amount}} remboursés sur ton portefeuille Linky{{dateSuffix}}.",
       "releasedTitle": "Litige clos",
       "releasedBody": "Commande libérée au vendeur{{dateSuffix}}."
     },
     "seller": {
-      "releasedTitle": "Litige résolu en votre faveur",
-      "releasedBody": "{{amount}} libérés sur votre portefeuille{{dateSuffix}}.",
+      "releasedTitle": "Litige résolu en ta faveur",
+      "releasedBody": "{{amount}} libérés sur ton portefeuille Linky{{dateSuffix}}.",
       "refundedTitle": "Litige tranché en faveur de l'acheteur",
       "refundedBody": "Aucun versement pour cette commande."
     }
