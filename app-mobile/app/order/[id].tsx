@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Image } from 'expo-image';
@@ -14,7 +14,9 @@ import { MicroLabel } from '../../src/components/lists/SectionHeader';
 import { I } from '../../src/icons/Icon';
 import { formatGNF } from '../../src/lib/format';
 import { priceWithFeeGnf } from '../../src/lib/fees';
-import { useOrder } from '../../src/data/queries';
+import { useBuyerCancelOrder, useOrder } from '../../src/data/queries';
+import { toToastMessage } from '../../src/lib/api';
+import type { Order } from '../../src/data/types';
 import { useAuth } from '../../src/stores/auth';
 import { OrderResolutionBanner } from '../../src/components/orders/OrderResolutionBanner';
 import { DetailStateScreen } from '../../src/components/feedback/DetailState';
@@ -27,18 +29,61 @@ import { orderInvoiceAvailable, shareOrderInvoicePdf } from '../../src/lib/order
 // because they're stable backend strings the server writes ; matching by
 // translated UI label would break the moment a non-FR client opens a
 // previously-paid order.
+//
+// CINQ ETAPES depuis le 2026-12-24 (client, message vocal) : une etape
+// « En cours de preparation » s'intercale entre le sequestre et la remise. C'est
+// la fenetre ou l'acheteur peut encore annuler. ATTENTION aux noms : le statut
+// serveur 'preparing' veut dire que le vendeur a DEJA marque l'envoi / la mise
+// a disposition (set-order-tracking) — il correspond a « En cours de remise ».
+// La preparation, elle, c'est le statut 'paid'.
 const STAGE_DEFS: Array<{
   key: string;
   labelKey: string;
+  labelKeyCod?: string;
   // either of these matches an event row :
   eventKind?: string;
   eventLabel?: string;
+  eventLabelCod?: string;
 }> = [
-  { key: 'placed', labelKey: 'order.stagePlaced', eventLabel: 'Commande passée' },
-  { key: 'paid', labelKey: 'order.stagePaid', eventLabel: 'Paiement reçu en séquestre' },
-  { key: 'preparing', labelKey: 'order.stagePreparing', eventKind: 'shipped' },
+  // En ligne, l'etape 1 est le paiement : sa date est celle du paiement.
+  { key: 'payment', labelKey: 'order.stagePaymentDone', labelKeyCod: 'order.stagePlaced', eventLabel: 'Paiement reçu en séquestre', eventLabelCod: 'Commande passée' },
+  { key: 'escrow', labelKey: 'order.stagePaid', labelKeyCod: 'order.stagePaidCod', eventLabel: 'Paiement reçu en séquestre' },
+  { key: 'preparation', labelKey: 'order.stagePreparation' },
+  { key: 'handoff', labelKey: 'order.stagePreparing', eventKind: 'shipped' },
   { key: 'released', labelKey: 'order.stageReleased', eventLabel: 'Réception confirmée' },
 ];
+
+/** La remise est engagee : vendeur qui a marque l'envoi, ou livreur qui a le colis. */
+function handoffStarted(order: Order): boolean {
+  const d = order.delivery?.status;
+  return (
+    order.status === 'preparing' ||
+    order.status === 'delivered' ||
+    d === 'in_transit' ||
+    d === 'delivered' ||
+    d === 'failed'
+  );
+}
+
+/** Index de l'etape atteinte (-1 : rien encore, commande en ligne pas payee). */
+function stageIndexOf(order: Order, isCod: boolean): number {
+  if (order.status === 'released') return 4;
+  if (order.status === 'disputed') return 3;
+  if (handoffStarted(order)) return 3;
+  if (order.status === 'paid') return 2;
+  if (order.status === 'placed') return isCod ? 0 : -1;
+  return 2;
+}
+
+/**
+ * Le bouton n'est qu'un AFFICHAGE : buyer_cancel_order decide seul et refuse
+ * hors fenetre. Especes et don : rien au sequestre, 'placed' compte aussi.
+ */
+function buyerCanCancel(order: Order): boolean {
+  if (handoffStarted(order)) return false;
+  const noMoney = order.paymentMethod === 'cod' || (order.paymentMethod as string) === 'gift';
+  return noMoney ? order.status === 'placed' || order.status === 'paid' : order.status === 'paid';
+}
 
 export default function OrderRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -58,10 +103,12 @@ export default function OrderRoute() {
   const STAGES = useMemo(
     () => STAGE_DEFS.map((s) => ({
       ...s,
-      label: t(isCod && s.key === 'paid' ? 'order.stagePaidCod' : s.labelKey),
+      label: t(isCod && s.labelKeyCod ? s.labelKeyCod : s.labelKey),
+      eventLabel: isCod && s.eventLabelCod ? s.eventLabelCod : s.eventLabel,
     })),
     [t, isCod],
   );
+  const cancelOrder = useBuyerCancelOrder();
 
   if (isLoading || isError || !order) {
     return (
@@ -73,8 +120,7 @@ export default function OrderRoute() {
     );
   }
 
-  const currentStageIdx = STAGES.findIndex((s) => s.key === order.status);
-  const idx = currentStageIdx === -1 ? 2 : currentStageIdx;
+  const idx = stageIndexOf(order, isCod);
 
   const isBuyer = !!meId && meId === order.buyerId;
   const isSeller = !!meId && meId === order.sellerId;
@@ -366,6 +412,57 @@ export default function OrderRoute() {
             })}
           </Card>
         </View>
+
+        {/* ANNULER LA COMMANDE (client 2026-12-24) : possible pendant la
+            preparation, plus des que la remise commence. Alerte de
+            confirmation parce qu'un remboursement deplace de l'argent. */}
+        {isBuyer && buyerCanCancel(order) && (
+          <View style={{ marginTop: 14 }}>
+            <Button
+              variant="outline"
+              block
+              label={t('order.cancelOrder')}
+              disabled={cancelOrder.isPending}
+              loading={cancelOrder.isPending}
+              onPress={() =>
+                Alert.alert(
+                  t('order.cancelConfirmTitle'),
+                  isCod || (order.paymentMethod as string) === 'gift'
+                    ? t('order.cancelConfirmBodyCod')
+                    : t('order.cancelConfirmBody', { montant: formatGNF(order.totalGnf) }),
+                  [
+                    { text: t('order.keepOrder'), style: 'cancel' },
+                    {
+                      text: t('order.cancelOrderConfirm'),
+                      style: 'destructive',
+                      onPress: () =>
+                        cancelOrder.mutate(order.id, {
+                          onSuccess: (res) =>
+                            show(
+                              res.status === 'refunded'
+                                ? t('order.cancelledRefundedToast', { montant: formatGNF(res.refunded_gnf) })
+                                : t('order.cancelledToast'),
+                              'success',
+                            ),
+                          onError: (e) => {
+                            void refetch();
+                            show(toToastMessage(e, t('order.cancelFailed')), 'danger');
+                          },
+                        }),
+                    },
+                  ],
+                )
+              }
+            />
+            <Text
+              variant="micro"
+              tone="muted"
+              style={{ marginTop: 6, textAlign: 'center', letterSpacing: 0, textTransform: 'none' }}
+            >
+              {t('order.cancelWindowHint')}
+            </Text>
+          </View>
+        )}
 
         {isBuyer && order.status === 'released' && !order.hasReviewed && (
           <View style={{ marginTop: 18 }}>

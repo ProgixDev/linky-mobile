@@ -577,6 +577,9 @@ verify_jwt = false
 [functions.admin-force-resolve-order]
 verify_jwt = false
 
+[functions.buyer-cancel-order]
+verify_jwt = false
+
 [functions.admin-list-bookings]
 verify_jwt = false
 

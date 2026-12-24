@@ -50,7 +50,7 @@ export interface OrderResolutionBannerProps {
 export function OrderResolutionBanner({ order, viewerRole }: OrderResolutionBannerProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  if (order.status !== 'refunded' && order.status !== 'released') return null;
+  if (order.status !== 'refunded' && order.status !== 'released' && order.status !== 'cancelled') return null;
 
   const resolvedAt = findDisputeResolvedAt(order.events) ?? order.events[order.events.length - 1]?.at;
   const dateLabel = resolvedAt ? formatResolutionDate(resolvedAt) : null;
@@ -123,6 +123,50 @@ function buildContent({
   t: TFunc;
 }): Content | null {
   const dateSuffix = dateLabel ? t('orderResolution.dateSuffix', { date: dateLabel }) : '';
+  // Jusqu'au 2026-12-24 ce bandeau parlait de LITIGE sur toute commande
+  // liberee ou remboursee, litige ou pas (« Litige clos » sur un achat normal).
+  // Le vocabulaire du litige ne sert plus que s'il y a eu un litige tranche.
+  const disputed = hasEventKind(order.events, 'dispute_resolved');
+  const buyerCancelled = hasEventKind(order.events, 'buyer_cancel');
+
+  if (buyerCancelled && (order.status === 'refunded' || order.status === 'cancelled')) {
+    const refunded = order.status === 'refunded';
+    if (viewerRole === 'buyer') {
+      return {
+        variant: refunded ? 'success' : 'neutral',
+        icon: refunded ? ShieldCheck : CheckCircle2,
+        title: t('orderResolution.cancel.buyerTitle'),
+        body: refunded
+          ? t('orderResolution.cancel.buyerRefundedBody', { amount: formatGNF(order.totalGnf), dateSuffix })
+          : t('orderResolution.cancel.buyerCodBody', { dateSuffix }),
+      };
+    }
+    return {
+      variant: 'warning',
+      icon: AlertCircle,
+      title: t('orderResolution.cancel.sellerTitle'),
+      body: t('orderResolution.cancel.sellerBody', { dateSuffix }),
+    };
+  }
+  if (order.status === 'cancelled') return null;
+
+  if (!disputed) {
+    if (order.status === 'released') return null;
+    // Rembourse sans litige : delai de confirmation depasse, ou geste admin.
+    return viewerRole === 'buyer'
+      ? {
+          variant: 'success',
+          icon: ShieldCheck,
+          title: t('orderResolution.refund.buyerTitle'),
+          body: t('orderResolution.refund.buyerBody', { amount: formatGNF(order.totalGnf), dateSuffix }),
+        }
+      : {
+          variant: 'warning',
+          icon: AlertCircle,
+          title: t('orderResolution.refund.sellerTitle'),
+          body: t('orderResolution.seller.refundedBody'),
+        };
+  }
 
   if (viewerRole === 'buyer') {
     if (order.status === 'refunded') {
@@ -169,6 +213,10 @@ function buildContent({
   }
 
   return null;
+}
+
+function hasEventKind(events: Order['events'], kind: string): boolean {
+  return events.some((e) => (e as { kind?: unknown }).kind === kind);
 }
 
 // The mobile Order.events type is closed ({ at, label }) but Phase K events

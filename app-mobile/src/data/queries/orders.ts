@@ -361,6 +361,29 @@ export function useSellerConfirmPickup() {
   });
 }
 
+// L'ACHETEUR annule sa commande tant que la remise n'a pas commence (client
+// 2026-12-24). Le serveur tranche seul (buyer_cancel_order) : paye en ligne ->
+// rembourse sur le solde Linky ; especes / don -> simple annulation. Le stock
+// et le portefeuille changent, d'ou les invalidations.
+export function useBuyerCancelOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (orderId: string) => {
+      return apiPost<{ ok: true; status: 'refunded' | 'cancelled'; refunded_gnf: number; order: Order }>({
+        path: '/buyer-cancel-order',
+        body: { order_id: orderId },
+      });
+    },
+    onSuccess: (_res, orderId) => {
+      qc.invalidateQueries({ queryKey: ['order', orderId] });
+      qc.invalidateQueries({ queryKey: ['my-orders'] });
+      qc.invalidateQueries({ queryKey: ['my-orders-infinite'] });
+      qc.invalidateQueries({ queryKey: ['wallet'] });
+      qc.invalidateQueries({ queryKey: ['products'] });
+    },
+  });
+}
+
 export type DisputeReason = 'damaged' | 'wrong' | 'not_received';
 
 export interface DisputeOrderInput {

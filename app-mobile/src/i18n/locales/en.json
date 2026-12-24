@@ -1690,7 +1690,19 @@
     "stagePlaced": "Order placed",
     "stagePaid": "Payment held in escrow",
     "stagePreparing": "Out for delivery",
-    "stageReleased": "Delivery confirmed",
+    "stageReleased": "Handover confirmed",
+    "stagePaymentDone": "Payment made",
+    "stagePreparation": "Being prepared",
+    "cancelOrder": "Cancel order",
+    "cancelConfirmTitle": "Cancel this order?",
+    "cancelConfirmBody": "{{montant}} will be refunded to your Linky wallet, fees included. The seller will be notified and this cannot be undone.",
+    "cancelConfirmBodyCod": "The seller will be notified and the order cancelled. You have nothing to pay. This cannot be undone.",
+    "keepOrder": "Keep my order",
+    "cancelOrderConfirm": "Cancel order",
+    "cancelledRefundedToast": "Order cancelled — {{montant}} refunded to your Linky wallet",
+    "cancelledToast": "Order cancelled",
+    "cancelFailed": "Could not cancel the order.",
+    "cancelWindowHint": "Possible until the order is being handed over.",
     "stageActionRequired": "Action needed once delivered",
     "stageTracking": "Tracking · {{tracking}}{{carrier}}",
     "stageCarrierSuffix": " · {{carrier}}",
@@ -2309,6 +2321,18 @@
     "emptyPropertiesCta": "See real estate"
   },
   "orderResolution": {
+    "cancel": {
+      "buyerTitle": "Order cancelled",
+      "buyerRefundedBody": "You cancelled this order{{dateSuffix}}. {{amount}} is back in your Linky wallet.",
+      "buyerCodBody": "You cancelled this order{{dateSuffix}}. You have nothing to pay.",
+      "sellerTitle": "Cancelled by the buyer",
+      "sellerBody": "The buyer cancelled before the handover{{dateSuffix}}. No payout for this order; the item is back in stock."
+    },
+    "refund": {
+      "buyerTitle": "Order refunded",
+      "buyerBody": "{{amount}} refunded to your Linky wallet{{dateSuffix}}.",
+      "sellerTitle": "Order refunded to the buyer"
+    },
     "dateSuffix": " on {{date}}",
     "buyer": {
       "refundedTitle": "Dispute resolved",

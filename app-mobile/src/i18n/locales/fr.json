@@ -1690,7 +1690,19 @@
     "stagePlaced": "Commande passée",
     "stagePaid": "Paiement reçu en séquestre",
     "stagePreparing": "En cours de remise",
-    "stageReleased": "Réception confirmée",
+    "stageReleased": "Remise confirmée",
+    "stagePaymentDone": "Paiement effectué",
+    "stagePreparation": "En cours de préparation",
+    "cancelOrder": "Annuler la commande",
+    "cancelConfirmTitle": "Annuler la commande ?",
+    "cancelConfirmBody": "{{montant}} te seront remboursés sur ton portefeuille Linky, frais compris. Le vendeur sera prévenu et tu ne pourras pas revenir en arrière.",
+    "cancelConfirmBodyCod": "Le vendeur sera prévenu et la commande sera annulée. Tu n’as rien à payer. Tu ne pourras pas revenir en arrière.",
+    "keepOrder": "Garder ma commande",
+    "cancelOrderConfirm": "Annuler la commande",
+    "cancelledRefundedToast": "Commande annulée — {{montant}} remboursés sur ton portefeuille Linky",
+    "cancelledToast": "Commande annulée",
+    "cancelFailed": "Impossible d’annuler la commande.",
+    "cancelWindowHint": "Possible jusqu’à ce que la commande soit en cours de remise.",
     "stageActionRequired": "Action requise dès remise",
     "stageTracking": "Suivi · {{tracking}}{{carrier}}",
     "stageCarrierSuffix": " · {{carrier}}",
@@ -2309,6 +2321,18 @@
     "emptyPropertiesCta": "Voir l'immobilier"
   },
   "orderResolution": {
+    "cancel": {
+      "buyerTitle": "Commande annulée",
+      "buyerRefundedBody": "Tu as annulé cette commande{{dateSuffix}}. {{amount}} sont de retour sur ton portefeuille Linky.",
+      "buyerCodBody": "Tu as annulé cette commande{{dateSuffix}}. Tu n’as rien à payer.",
+      "sellerTitle": "Annulée par l’acheteur",
+      "sellerBody": "L’acheteur a annulé avant la remise{{dateSuffix}}. Aucun versement pour cette commande, l’article est remis en stock."
+    },
+    "refund": {
+      "buyerTitle": "Commande remboursée",
+      "buyerBody": "{{amount}} remboursés sur ton portefeuille Linky{{dateSuffix}}.",
+      "sellerTitle": "Commande remboursée à l’acheteur"
+    },
     "dateSuffix": " le {{date}}",
     "buyer": {
       "refundedTitle": "Litige résolu",

@@ -1690,7 +1690,19 @@
     "stagePlaced": "Pedido realizado",
     "stagePaid": "Pago recibido en garantía",
     "stagePreparing": "En proceso de entrega",
-    "stageReleased": "Recepción confirmada",
+    "stageReleased": "Entrega confirmada",
+    "stagePaymentDone": "Pago realizado",
+    "stagePreparation": "En preparación",
+    "cancelOrder": "Cancelar el pedido",
+    "cancelConfirmTitle": "¿Cancelar el pedido?",
+    "cancelConfirmBody": "{{montant}} se reembolsarán en tu monedero Linky, comisiones incluidas. Se avisará al vendedor y no podrás deshacerlo.",
+    "cancelConfirmBodyCod": "Se avisará al vendedor y el pedido se cancelará. No tienes nada que pagar. No podrás deshacerlo.",
+    "keepOrder": "Mantener mi pedido",
+    "cancelOrderConfirm": "Cancelar el pedido",
+    "cancelledRefundedToast": "Pedido cancelado — {{montant}} reembolsados en tu monedero Linky",
+    "cancelledToast": "Pedido cancelado",
+    "cancelFailed": "No se pudo cancelar el pedido.",
+    "cancelWindowHint": "Posible hasta que el pedido esté en proceso de entrega.",
     "stageActionRequired": "Acción requerida al recibir",
     "stageTracking": "Seguimiento · {{tracking}}{{carrier}}",
     "stageCarrierSuffix": " · {{carrier}}",
@@ -2309,6 +2321,18 @@
     "emptyPropertiesCta": "Ver inmobiliaria"
   },
   "orderResolution": {
+    "cancel": {
+      "buyerTitle": "Pedido cancelado",
+      "buyerRefundedBody": "Cancelaste este pedido{{dateSuffix}}. {{amount}} están de vuelta en tu monedero Linky.",
+      "buyerCodBody": "Cancelaste este pedido{{dateSuffix}}. No tienes nada que pagar.",
+      "sellerTitle": "Cancelado por el comprador",
+      "sellerBody": "El comprador canceló antes de la entrega{{dateSuffix}}. Ningún pago por este pedido; el artículo vuelve al stock."
+    },
+    "refund": {
+      "buyerTitle": "Pedido reembolsado",
+      "buyerBody": "{{amount}} reembolsados en tu monedero Linky{{dateSuffix}}.",
+      "sellerTitle": "Pedido reembolsado al comprador"
+    },
     "dateSuffix": " el {{date}}",
     "buyer": {
       "refundedTitle": "Litigio resuelto",
