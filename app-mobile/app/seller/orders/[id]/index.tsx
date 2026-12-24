@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import {
   Truck,
+  Store,
   ShieldCheck,
   PackageX,
   User,
@@ -536,7 +537,11 @@ export default function SellerOrderDetailRoute() {
               gap: 8,
             }}
           >
-            <Truck size={16} color={colors.bg} strokeWidth={2.25} />
+            {order.deliveryMode === 'pickup' ? (
+              <Store size={16} color={colors.bg} strokeWidth={2.25} />
+            ) : (
+              <Truck size={16} color={colors.bg} strokeWidth={2.25} />
+            )}
             <Text
               style={{
                 fontSize: 15,
@@ -546,7 +551,8 @@ export default function SellerOrderDetailRoute() {
                 includeFontPadding: false,
               }}
             >
-              {t('seller.orderDetailMarkShipped')}
+              {/* Retrait sur place : rien n'est expedie, la commande est PRETE. */}
+              {t(order.deliveryMode === 'pickup' ? 'seller.orderDetailMarkReady' : 'seller.orderDetailMarkShipped')}
             </Text>
           </Pressable>
         ) : (

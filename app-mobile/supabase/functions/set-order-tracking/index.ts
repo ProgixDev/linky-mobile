@@ -57,7 +57,7 @@ Deno.serve(makePost<Body>('/v1/orders/set-tracking', valid, async ({ sb, body, r
   // append in the UPDATE without a separate round-trip.
   const { data: row, error: loadErr } = await sb
     .from('orders')
-    .select('id, reference, buyer_id, seller_id, shop_id, product_id, product_snapshot, quantity, amount_minor, fees_minor, total_minor, payment_method, currency, status, events, release_at, created_at')
+    .select('id, reference, buyer_id, seller_id, shop_id, product_id, product_snapshot, quantity, amount_minor, fees_minor, total_minor, payment_method, delivery_mode, currency, status, events, release_at, created_at')
     .eq('id', body.order_id)
     .maybeSingle();
   if (loadErr) {
@@ -78,7 +78,9 @@ Deno.serve(makePost<Body>('/v1/orders/set-tracking', valid, async ({ sb, body, r
       'INVALID_STATUS',
       400,
       order.status === 'preparing'
-        ? "Cette commande est déjà marquée comme expédiée."
+        ? order.delivery_mode === 'pickup'
+          ? 'Cette commande est déjà marquée comme prête.'
+          : 'Cette commande est déjà marquée comme expédiée.'
         : "Cette commande n'est pas prête à être expédiée.",
     );
   }
@@ -87,10 +89,15 @@ Deno.serve(makePost<Body>('/v1/orders/set-tracking', valid, async ({ sb, body, r
   const carrierTrimmed = body.carrier?.trim();
   const nowIso = new Date().toISOString();
 
+  // RETRAIT SUR PLACE (2026-12-24) : rien n'est « expedie ». Le geste du
+  // vendeur veut dire « la commande t'attend a la boutique » et, depuis le
+  // suivi en 5 etapes, il ferme la fenetre d'annulation de l'acheteur. Le
+  // `kind` reste 'shipped' : c'est lui que le suivi et les listes lisent.
+  const isPickup = order.delivery_mode === 'pickup';
   const shipEvent: Record<string, unknown> = {
     at: nowIso,
     kind: 'shipped',
-    label: 'Commande expédiée',
+    label: isPickup ? 'Commande prête à retirer' : 'Commande expédiée',
   };
   if (trackingTrimmed) shipEvent.tracking = trackingTrimmed;
   if (carrierTrimmed) shipEvent.carrier = carrierTrimmed;
@@ -138,13 +145,15 @@ Deno.serve(makePost<Body>('/v1/orders/set-tracking', valid, async ({ sb, body, r
   // 3. Notify the buyer. Include the tracking number in the body when set so
   // the push itself is useful without opening the app ; the deeplink still
   // routes into the order detail for the full event log.
-  const bodyText = trackingTrimmed
-    ? `Ton colis est en route. Numéro de suivi : ${trackingTrimmed}.`
-    : 'Ton colis est en route.';
+  const bodyText = isPickup
+    ? `Ta commande ${updatedRow.reference} t'attend à la boutique. Montre ton code de réception au vendeur pour la récupérer.`
+    : trackingTrimmed
+      ? `Ton colis est en route. Numéro de suivi : ${trackingTrimmed}.`
+      : 'Ton colis est en route.';
   notifyDetached(sb, {
     userIds: [updatedRow.buyer_id],
     category: 'order',
-    title: 'Commande expédiée',
+    title: isPickup ? 'Commande prête à retirer' : 'Commande expédiée',
     body: bodyText,
     iconHint: 'check',
     deeplink: `/order/${updatedRow.id}`,

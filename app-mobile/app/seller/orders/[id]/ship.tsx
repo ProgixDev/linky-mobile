@@ -77,6 +77,7 @@ export default function ShipRoute() {
   const [tracking, setTracking] = useState('');
   const { data: order, isLoading, isError, refetch } = useOrder(id);
   const deliveryMode = order?.deliveryMode;
+  const isPickup = deliveryMode === 'pickup';
   const CARRIERS: Carrier[] = useMemo(
     () =>
       carrierDefs(deliveryMode).map((c) => ({
@@ -134,8 +135,8 @@ export default function ShipRoute() {
           contentContainerStyle={{ paddingBottom: 120 }}
         >
           <ScreenHeader
-            title={t('seller.shipTitle')}
-            subtitle={t('seller.shipSubtitle')}
+            title={t(isPickup ? 'seller.readyTitle' : 'seller.shipTitle')}
+            subtitle={t(isPickup ? 'seller.readySubtitle' : 'seller.shipSubtitle')}
           />
 
           <View style={{ paddingHorizontal: 24, gap: 10 }}>
@@ -247,7 +248,7 @@ export default function ShipRoute() {
                   trackingNumber: trimmed.length > 0 ? trimmed : undefined,
                   carrier: carrierLabel,
                 });
-                toast.show(t('seller.shipSuccess'), 'success');
+                toast.show(t(isPickup ? 'seller.readySuccess' : 'seller.shipSuccess'), 'success');
                 router.replace(`/seller/orders/${id}`);
               } catch (e) {
                 toast.show(toToastMessage(e, t('seller.shipError')), 'danger');
@@ -276,9 +277,24 @@ export default function ShipRoute() {
                 includeFontPadding: false,
               }}
             >
-              {shipMutation.isPending ? t('seller.shipSending') : t('seller.shipSubmit')}
+              {shipMutation.isPending
+                ? t('seller.shipSending')
+                : t(isPickup ? 'seller.readySubmit' : 'seller.shipSubmit')}
             </Text>
           </Pressable>
+          {/* Depuis le suivi en 5 etapes (2026-12-24), ce geste ferme la
+              fenetre ou l'acheteur peut annuler : le vendeur doit le savoir. */}
+          <Text
+            style={{
+              marginTop: 8,
+              fontSize: 12,
+              color: colors.textMuted,
+              textAlign: 'center',
+              letterSpacing: 0,
+            }}
+          >
+            {t('seller.shipLocksCancel')}
+          </Text>
         </SafeAreaView>
       </KeyboardAvoidingView>
     </SafeAreaView>
