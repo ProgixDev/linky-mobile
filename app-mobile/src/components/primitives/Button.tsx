@@ -53,6 +53,7 @@ interface Palette {
 function getPalette(
   variant: ButtonVariant,
   colors: ReturnType<typeof useTheme>['colors'],
+  isDark: boolean,
 ): Palette {
   switch (variant) {
     case 'primary':
@@ -66,7 +67,12 @@ function getPalette(
     case 'saffron':
       return { bg: colors.accent, fg: '#2A1A05', border: 'transparent', borderWidth: 0 };
     case 'dark':
-      return { bg: '#0E1311', fg: '#FFFFFF', border: 'transparent', borderWidth: 0 };
+      // Presque noir : pense pour le fond creme du mode clair. Sur le fond NOIR
+      // du mode sombre il disparaissait (contraste 1,1:1 ; client 2026-12-24,
+      // « c'est sombre » sur tout l'onboarding) : il prend alors le vert Linky.
+      return isDark
+        ? { bg: colors.primary, fg: '#FFFFFF', border: 'transparent', borderWidth: 0 }
+        : { bg: '#0E1311', fg: '#FFFFFF', border: 'transparent', borderWidth: 0 };
     case 'outline':
       return { bg: 'transparent', fg: colors.text, border: colors.borderStrong, borderWidth: 1.5 };
   }
@@ -88,8 +94,9 @@ export function Button({
   accessibilityLabel,
   testID,
 }: ButtonProps) {
-  const { colors } = useTheme();
-  const palette = getPalette(variant, colors);
+  const { colors, theme } = useTheme();
+  const isDark = theme === 'dark';
+  const palette = getPalette(variant, colors, isDark);
 
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -107,7 +114,9 @@ export function Button({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    opacity: disabled ? 0.45 : 1,
+    // Un peu plus franc en sombre : a 0,45 sur fond noir, un bouton desactive ne
+    // se lisait plus du tout.
+    opacity: disabled ? (isDark ? 0.55 : 0.45) : 1,
     alignSelf: 'stretch',
     width: '100%',
   };

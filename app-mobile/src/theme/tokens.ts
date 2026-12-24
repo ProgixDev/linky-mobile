@@ -64,7 +64,10 @@ export const darkColors: Colors = {
   card: '#121212',
   text: '#F7F3EC',
   textMuted: '#94A39C',
-  textFaint: '#6A746F',
+  // #6A746F jusqu'au 2026-12-24 : 3,9:1 sur les cartes, sous le seuil de
+  // lisibilite (libelles, indications). #87928D = 5,8:1, toujours un cran sous
+  // textMuted.
+  textFaint: '#87928D',
   border: '#242424',
   borderStrong: '#333333',
   primarySoft: '#14271F',
