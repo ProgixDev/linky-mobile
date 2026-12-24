@@ -98,6 +98,10 @@ const DeliveryDetailWireSchema = z.object({
         .object({ title: z.string().optional(), photo: z.string().optional() })
         .nullish(),
       amountGnf: z.number().optional(),
+      // Le TOTAL payé par l'acheteur (articles + commission + livraison).
+      totalGnf: z.number().optional(),
+      // 'cod' = paiement à la livraison : le livreur encaisse totalGnf.
+      paymentMethod: z.string().nullish(),
       status: z.string().optional(),
     })
     .nullish(),
@@ -131,6 +135,13 @@ export const DeliveryDetailSchema = z.object({
   orderId: z.string().min(1),
   orderRef: z.string(),
   amountGnf: z.number().nonnegative(),
+  /**
+   * CE QUE LE LIVREUR DOIT ENCAISSER (2026-12-24). Le TOTAL de la commande sur
+   * un paiement à la livraison ; 0 quand l'acheteur a déjà payé en ligne ;
+   * null quand le serveur ne le dit pas (ancienne version) — on n'affiche alors
+   * AUCUN montant à encaisser plutôt qu'un montant faux.
+   */
+  cashToCollectGnf: z.number().nonnegative().nullable(),
   itemTitle: z.string(),
   itemPhoto: z.string(),
   addressCity: z.string(),

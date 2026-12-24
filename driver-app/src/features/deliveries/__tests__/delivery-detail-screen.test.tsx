@@ -63,6 +63,7 @@ const DETAIL: DeliveryDetail = {
   orderId: ORDER_UUID,
   orderRef: 'LK-2026-00042',
   amountGnf: 150000,
+  cashToCollectGnf: null,
   itemTitle: 'Blue mug',
   itemPhoto: '',
   addressCity: 'Conakry',
@@ -129,6 +130,23 @@ describe('<DeliveryDetailScreen />', () => {
     expect(screen.getByTestId('delivery-detail-address')).toHaveTextContent(/12 Rue de la Paix/);
     expect(screen.getByTestId('delivery-detail-status')).toHaveTextContent('Assignée');
     expect(mockGet).toHaveBeenCalledWith('d1');
+  });
+
+  // Régression 2026-12-24 : sur une commande payée à la livraison, l'écran
+  // montrait le prix des articles seuls (150 000) au lieu du TOTAL dû (172 500).
+  it('cash on delivery: shows the TOTAL to collect, not the articles-only amount', async () => {
+    mockGet.mockResolvedValue({ ...DETAIL, amountGnf: 150000, cashToCollectGnf: 172500 });
+    render(<DeliveryDetailScreen id="d1" />);
+    expect(await screen.findByTestId('delivery-detail-cash')).toBeOnTheScreen();
+    expect(screen.getByTestId('delivery-detail-amount')).toHaveTextContent(/172\s?500 GNF/);
+    expect(screen.queryByText(/150\s?000 GNF/)).toBeNull();
+  });
+
+  it('paid online: says there is nothing to collect', async () => {
+    mockGet.mockResolvedValue({ ...DETAIL, cashToCollectGnf: 0 });
+    render(<DeliveryDetailScreen id="d1" />);
+    expect(await screen.findByTestId('delivery-detail-paid')).toBeOnTheScreen();
+    expect(screen.queryByTestId('delivery-detail-amount')).toBeNull();
   });
 
   it('shows the pickup step first and reveals the scan step after pickup (assigned → in_transit)', async () => {

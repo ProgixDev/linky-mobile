@@ -151,6 +151,31 @@ describe('getDelivery', () => {
     expect(result.status).toBe('assigned');
   });
 
+  // ESPÈCES (2026-12-24) : le livreur encaisse le TOTAL, jamais amountGnf
+  // (articles seuls, qui manque la commission et la livraison).
+  it('cash on delivery: the amount to collect is the order TOTAL', async () => {
+    mockApiPost.mockResolvedValue({
+      ...detailWire,
+      order: { ...detailWire.order, amountGnf: 150000, totalGnf: 172500, paymentMethod: 'cod' },
+    });
+    const result = await getDelivery('d1');
+    expect(result.cashToCollectGnf).toBe(172500);
+    expect(result.cashToCollectGnf).not.toBe(result.amountGnf);
+  });
+
+  it('paid online: nothing to collect', async () => {
+    mockApiPost.mockResolvedValue({
+      ...detailWire,
+      order: { ...detailWire.order, totalGnf: 172500, paymentMethod: 'orange-money' },
+    });
+    expect((await getDelivery('d1')).cashToCollectGnf).toBe(0);
+  });
+
+  it('unknown payment method (older server): no amount shown rather than a wrong one', async () => {
+    mockApiPost.mockResolvedValue(detailWire);
+    expect((await getDelivery('d1')).cashToCollectGnf).toBeNull();
+  });
+
   it('falls back to "Customer" when the buyer display name is null (AC-1)', async () => {
     mockApiPost.mockResolvedValue({ ...detailWire, buyer: { displayName: null } });
 

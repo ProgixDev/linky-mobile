@@ -286,11 +286,34 @@ export function DeliveryDetailScreen({ id }: { id: string }) {
             <AppText variant="label" numberOfLines={2} testID="delivery-detail-item">
               {detail.itemTitle || 'Article'}
             </AppText>
-            <AppText variant="caption" testID="delivery-detail-amount">
-              {formatGnf(detail.amountGnf)}
-            </AppText>
           </View>
         </Card>
+
+        {/* CE QU'IL FAUT ENCAISSER (2026-12-24). Le prix des articles seuls
+            s'affichait ici : sur une commande payée à la livraison, le livreur
+            aurait encaissé moins que le dû (ni la commission ni la livraison).
+            On montre le TOTAL à encaisser, ou que rien n'est à encaisser. Si le
+            serveur ne le dit pas, on n'affiche AUCUN montant plutôt qu'un faux. */}
+        {detail.cashToCollectGnf != null ? (
+          <Card className="gap-1" testID="delivery-detail-cash">
+            {detail.cashToCollectGnf > 0 ? (
+              <>
+                <AppText variant="label">💵 À encaisser auprès du client</AppText>
+                <AppText variant="title" testID="delivery-detail-amount">
+                  {formatGnf(detail.cashToCollectGnf)}
+                </AppText>
+                <AppText variant="caption" className="text-ink-muted">
+                  Paiement à la livraison : encaisse ce montant en espèces avant de scanner le QR
+                  du client.
+                </AppText>
+              </>
+            ) : (
+              <AppText variant="caption" className="text-ink-muted" testID="delivery-detail-paid">
+                ✅ Déjà payé en ligne — rien à encaisser.
+              </AppText>
+            )}
+          </Card>
+        ) : null}
 
         {/* Where to deliver — the courier's destination, made prominent (with navigation). */}
         <Card className="gap-2" testID="delivery-detail-destination">

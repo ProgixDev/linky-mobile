@@ -388,7 +388,18 @@ export function RouteMapScreen({ id }: { id: string }) {
                 {detail.itemTitle || 'Article'}
               </AppText>
               <AppText variant="caption" className="text-ink-muted">
-                {[detail.orderRef, formatGnf(detail.amountGnf)].filter(Boolean).join(' · ')}
+                {/* Le montant affiché est CE QU'IL FAUT ENCAISSER (voir l'écran de
+                    la livraison), jamais le prix des articles seuls. */}
+                {[
+                  detail.orderRef,
+                  detail.cashToCollectGnf == null
+                    ? ''
+                    : detail.cashToCollectGnf > 0
+                      ? `À encaisser : ${formatGnf(detail.cashToCollectGnf)}`
+                      : 'Déjà payé',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </AppText>
             </View>
             {clientCoord || pickupCoord ? (

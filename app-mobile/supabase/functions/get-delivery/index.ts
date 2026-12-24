@@ -46,6 +46,7 @@ interface OrderRow {
   product_snapshot: { title: string; photo: string; priceGnf: number } | null;
   amount_minor: number | string;
   total_minor: number | string;
+  payment_method: string | null;
   status: string;
 }
 
@@ -73,7 +74,7 @@ Deno.serve(
     // 2. The order — reference, amount, product snapshot, status.
     const { data: orderData, error: oErr } = await sb
       .from('orders')
-      .select('id, reference, buyer_id, shop_id, product_snapshot, amount_minor, total_minor, status')
+      .select('id, reference, buyer_id, shop_id, product_snapshot, amount_minor, total_minor, payment_method, status')
       .eq('id', delivery.order_id)
       .single();
     if (oErr || !orderData) {
@@ -120,6 +121,10 @@ Deno.serve(
           productSnapshot: order.product_snapshot,
           amountGnf: Number(order.amount_minor),
           totalGnf: Number(order.total_minor),
+          // ESPÈCES (2026-12-24) : le livreur doit savoir s'il encaisse, et
+          // COMBIEN — le TOTAL (articles + commission + livraison), pas
+          // amount_minor (articles seuls) qu'il affichait jusqu'ici.
+          paymentMethod: order.payment_method ?? null,
           status: order.status,
         },
         buyer: { displayName: (buyer?.display_name as string | null) ?? null },

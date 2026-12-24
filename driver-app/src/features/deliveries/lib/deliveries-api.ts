@@ -61,6 +61,20 @@ export async function fetchDeliveries(): Promise<Delivery[]> {
  * Zod-parsed at this edge and mapped to the flat detail view model; a null buyer name
  * falls back to "Customer".
  */
+/**
+ * Le montant à encaisser : le TOTAL si la commande est payée à la livraison,
+ * 0 si elle est déjà payée en ligne, null si le serveur ne dit pas comment elle
+ * a été payée. Jamais `amountGnf` (articles seuls) : sur une commande en
+ * espèces, ce serait encaisser moins que ce que l'acheteur doit.
+ */
+function cashToCollect(
+  order: { totalGnf?: number; paymentMethod?: string | null } | null | undefined,
+): number | null {
+  if (!order || order.paymentMethod == null) return null;
+  if (order.paymentMethod !== 'cod') return 0;
+  return typeof order.totalGnf === 'number' ? order.totalGnf : null;
+}
+
 export async function getDelivery(deliveryId: string): Promise<DeliveryDetail> {
   const data = await apiPost<unknown>({ path: '/get-delivery', body: { delivery_id: deliveryId } });
 
@@ -76,6 +90,7 @@ export async function getDelivery(deliveryId: string): Promise<DeliveryDetail> {
     orderId: w.orderId,
     orderRef: w.order?.reference ?? '',
     amountGnf: w.order?.amountGnf ?? 0,
+    cashToCollectGnf: cashToCollect(w.order),
     itemTitle: w.order?.productSnapshot?.title ?? '',
     itemPhoto: w.order?.productSnapshot?.photo ?? '',
     addressCity: w.deliveryAddress?.city ?? '',

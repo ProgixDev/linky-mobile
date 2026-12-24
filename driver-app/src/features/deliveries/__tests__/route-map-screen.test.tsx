@@ -47,6 +47,7 @@ const detail = (over: Partial<DeliveryDetail> = {}): DeliveryDetail => ({
   orderId: 'o1',
   orderRef: 'LK-2026-00042',
   amountGnf: 150000,
+  cashToCollectGnf: null,
   itemTitle: 'Sac à main',
   itemPhoto: '',
   addressCity: 'Conakry',
