@@ -326,7 +326,7 @@ export default function SellerOrderDetailRoute() {
                   letterSpacing: 0,
                 }}
               >
-                {t('seller.orderDetailEscrowNote')}
+                {t(order.paymentMethod === 'cod' ? 'seller.orderDetailCodNote' : 'seller.orderDetailEscrowNote')}
               </Text>
             </View>
           </View>

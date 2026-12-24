@@ -52,7 +52,16 @@ export default function OrderRoute() {
   const { data: shop } = useShop(order?.shopId);
   const { show } = useToast();
   const [invoiceBusy, setInvoiceBusy] = useState(false);
-  const STAGES = useMemo(() => STAGE_DEFS.map((s) => ({ ...s, label: t(s.labelKey) })), [t]);
+  // ESPÈCES : Linky ne détient rien sur une commande payée à la livraison — ni
+  // « séquestre » ni « paiement reçu » ne seraient vrais (2026-12-24).
+  const isCod = order?.paymentMethod === 'cod';
+  const STAGES = useMemo(
+    () => STAGE_DEFS.map((s) => ({
+      ...s,
+      label: t(isCod && s.key === 'paid' ? 'order.stagePaidCod' : s.labelKey),
+    })),
+    [t, isCod],
+  );
 
   if (isLoading || isError || !order) {
     return (
@@ -266,7 +275,7 @@ export default function OrderRoute() {
           )}
 
         <View style={{ marginTop: 18 }}>
-          <MicroLabel label={t('order.stageStatus')} />
+          <MicroLabel label={t(isCod ? 'order.stageStatusCod' : 'order.stageStatus')} />
           <Card padding={16}>
             {STAGES.map((s, i, arr) => {
               const done = i < idx;
