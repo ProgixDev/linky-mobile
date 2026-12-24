@@ -400,14 +400,14 @@
       "phonePlaceholder": "6XX XX XX XX",
       "phoneInvalid": "Número guineano no válido (9 dígitos, empieza por 6).",
       "phoneHint": "El número que recibirá el dinero.",
-      "infoNote": "Compruebe bien el número: el dinero se envía manualmente en un plazo de 24 h laborables. Siga el estado en Monedero › Retiros.",
+      "infoNote": "Compruebe bien el número: el dinero se envía automáticamente, en general en pocos minutos (por encima de 2 000 000 GNF, tras validación en 24 h laborables). Siga el estado en Monedero › Retiros.",
       "emptyTitle": "Ningún saldo que retirar",
       "emptyDesc": "Sus ventas cobradas llegan a su monedero. Podrá retirarlas aquí en cuanto su saldo sea positivo.",
       "emptyCta": "Volver al monedero",
       "summary": "Hacia {{operator}} · {{phone}}",
       "ctaWithAmount": "Retirar {{amount}}",
       "cta": "Retirar",
-      "successToast": "Retiro solicitado — procesamiento en 24 h",
+      "successToast": "Retiro solicitado — envío en curso",
       "errorToast": "Retiro no disponible"
     },
     "envoyer": {

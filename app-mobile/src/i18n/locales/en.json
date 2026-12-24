@@ -400,14 +400,14 @@
       "phonePlaceholder": "6XX XX XX XX",
       "phoneInvalid": "Invalid Guinean number (9 digits, starts with 6).",
       "phoneHint": "The number that will receive the money.",
-      "infoNote": "Double-check the number: the money is sent manually within 24 business hours. Follow the status in Wallet › Withdrawals.",
+      "infoNote": "Double-check the number: the money is sent automatically, usually within minutes (above 2,000,000 GNF, after approval within 24 business hours). Follow the status in Wallet › Withdrawals.",
       "emptyTitle": "Nothing to withdraw yet",
       "emptyDesc": "Your sales arrive in your wallet. You'll be able to withdraw them here as soon as your balance is positive.",
       "emptyCta": "Back to wallet",
       "summary": "To {{operator}} · {{phone}}",
       "ctaWithAmount": "Withdraw {{amount}}",
       "cta": "Withdraw",
-      "successToast": "Withdrawal requested — processed within 24h",
+      "successToast": "Withdrawal requested — sending now",
       "errorToast": "Withdrawal failed"
     },
     "envoyer": {

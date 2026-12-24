@@ -400,14 +400,14 @@
       "phonePlaceholder": "6XX XX XX XX",
       "phoneInvalid": "Numéro guinéen invalide (9 chiffres, commence par 6).",
       "phoneHint": "Le numéro qui recevra l'argent.",
-      "infoNote": "Vérifiez bien le numéro : l'argent y est envoyé manuellement sous 24h ouvrées. Suivez l'état dans Portefeuille › Retraits.",
+      "infoNote": "Vérifiez bien le numéro : l'argent y est envoyé automatiquement, en général en quelques minutes (au-delà de 2 000 000 GNF, après validation sous 24h ouvrées). Suivez l'état dans Portefeuille › Retraits.",
       "emptyTitle": "Aucun solde à retirer",
       "emptyDesc": "Vos ventes encaissées arrivent dans votre portefeuille. Vous pourrez les retirer ici dès que votre solde est positif.",
       "emptyCta": "Retour au portefeuille",
       "summary": "Vers {{operator}} · {{phone}}",
       "ctaWithAmount": "Retirer {{amount}}",
       "cta": "Retirer",
-      "successToast": "Retrait demandé — traitement sous 24h",
+      "successToast": "Retrait demandé — envoi en cours",
       "errorToast": "Retrait impossible"
     },
     "envoyer": {
