@@ -19,6 +19,7 @@
 //   request_not_found  → 404 REQUEST_NOT_FOUND
 //   request_closed     → 409 REQUEST_CLOSED    (already decided / cancelled)
 //   insufficient_funds → 409 INSUFFICIENT_FUNDS (seller spent since requesting)
+//   payout_in_progress → 409 PAYOUT_IN_PROGRESS (reject on a reserved payout)
 import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
@@ -80,6 +81,9 @@ Deno.serve(makePost<Body>('/v1/admin/withdrawals/process', valid, async ({ sb, b
     if (msg.includes('request_not_found'))  throwApi('REQUEST_NOT_FOUND',  404, 'Demande de retrait introuvable.');
     if (msg.includes('request_closed'))     throwApi('REQUEST_CLOSED',     409, 'Cette demande est déjà traitée.');
     if (msg.includes('insufficient_funds')) throwApi('INSUFFICIENT_FUNDS', 409, 'Le solde du vendeur ne couvre plus ce retrait.');
+    // Rejeter rendrait les fonds alors qu'un virement est reserve ou parti
+    // (migration 20261224_01) : le vendeur toucherait deux fois.
+    if (msg.includes('payout_in_progress')) throwApi('PAYOUT_IN_PROGRESS', 409, 'Un virement est réservé ou en cours pour cette demande : relâche la réservation manuelle, ou attends la réponse de Lengopay, avant de rejeter.');
     throwApi('INTERNAL_ERROR', 500, 'Erreur traitement du retrait');
   }
 
