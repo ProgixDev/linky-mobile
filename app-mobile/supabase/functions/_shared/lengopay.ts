@@ -152,6 +152,21 @@ function authHeaders(): Record<string, string> {
   return h;
 }
 
+/**
+ * SOLDE INSUFFISANT CHEZ LE PAYEUR (2026-12-23). Lengopay refuse l'init avec
+ * « Insufficient balance: the customer's Orange Money balance was too low… »,
+ * et bloque une nouvelle tentative du même paiement pendant 60 s. L'app disait
+ * « Échec de l'initialisation du paiement » : le client ne savait pas quoi
+ * faire (constaté sur son propre essai). On lui dit la cause et le geste.
+ */
+export function payerInsufficientBalance(e: unknown): boolean {
+  const m = e instanceof Error ? e.message : String(e ?? '');
+  return /insufficient balance/i.test(m);
+}
+
+export const PAYER_INSUFFICIENT_MSG =
+  'Solde insuffisant sur ce compte Mobile Money. Recharge-le, puis réessaie dans une minute.';
+
 export function lengopayConfigured(): boolean {
   return (!!Deno.env.get('LINKY_LENGOPAY_LICENSE_KEY') || lengopayUsesV3()) && !!websiteId();
 }

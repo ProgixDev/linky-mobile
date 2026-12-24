@@ -20,8 +20,7 @@ import {
   initForRail, toLocalGnAccount, LENGOPAY_MAX_AMOUNT_MINOR, isGnE164,
   LENGOPAY_RAILS, railIsDeadEnd, railActionUrl, RAIL_NO_ACTION_MESSAGE,
   railNeedsCard, LengopayRefused, railPhoneMessage, intentIsLive,
-  type LengopayMethod,
-} from '@shared/lengopay.ts';
+  type LengopayMethod, payerInsufficientBalance, PAYER_INSUFFICIENT_MSG } from '@shared/lengopay.ts';
 import { formatGNF } from '@shared/push.ts';
 import { stripeClient, stripeConfigured, stripePublishableKey } from '@shared/stripe.ts';
 
@@ -291,6 +290,7 @@ Deno.serve(makePost<Body>('/v1/bookings/sign-pay', valid, async ({ sb, body, req
       if (!stripeIntent.client_secret) throw new Error('missing client_secret');
     } catch (e) {
       console.error('[booking-sign-pay] stripe init error:', e);
+      if (payerInsufficientBalance(e)) throwApi('PAYER_INSUFFICIENT_BALANCE', 400, PAYER_INSUFFICIENT_MSG);
       throwApi('RAIL_INIT_FAILED', 502, "Échec de l'initialisation du paiement");
     }
 
@@ -390,6 +390,7 @@ Deno.serve(makePost<Body>('/v1/bookings/sign-pay', valid, async ({ sb, body, req
     // Refus METIER : le message du fournisseur nomme ce qui bloque, et le
     // locataire peut le corriger.
     if (e instanceof LengopayRefused) throwApi('RAIL_REFUSED', 400, e.message);
+    if (payerInsufficientBalance(e)) throwApi('PAYER_INSUFFICIENT_BALANCE', 400, PAYER_INSUFFICIENT_MSG);
     throwApi('RAIL_INIT_FAILED', 502, "Échec de l'initialisation du paiement");
   }
 

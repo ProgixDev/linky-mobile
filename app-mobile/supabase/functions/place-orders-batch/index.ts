@@ -28,8 +28,7 @@ import {
   initForRail, toLocalGnAccount, LENGOPAY_MAX_AMOUNT_MINOR, isGnE164,
   LENGOPAY_RAILS, railIsDeadEnd, railActionUrl, RAIL_NO_ACTION_MESSAGE,
   railNeedsCard, LengopayRefused, railPhoneMessage,
-  type LengopayMethod,
-} from '@shared/lengopay.ts';
+  type LengopayMethod, payerInsufficientBalance, PAYER_INSUFFICIENT_MSG } from '@shared/lengopay.ts';
 import { DELIVERY_FEE_MINOR, resolveDeliveryAddressId } from '@shared/delivery.ts';
 import { stripeClient, stripeConfigured, stripePublishableKey } from '@shared/stripe.ts';
 import { formatGNF } from '@shared/push.ts';
@@ -313,6 +312,7 @@ Deno.serve(makePost<Body>('/v1/orders/batch', valid, async ({ sb, body, req }) =
         p_error_code: 'RAIL_INIT_FAILED',
         p_error_message: (e instanceof Error ? e.message : String(e)).slice(0, 500),
       });
+      if (payerInsufficientBalance(e)) throwApi('PAYER_INSUFFICIENT_BALANCE', 400, PAYER_INSUFFICIENT_MSG);
       throwApi('RAIL_INIT_FAILED', 502, "Échec de l'initialisation du paiement");
     }
 
@@ -449,6 +449,7 @@ Deno.serve(makePost<Body>('/v1/orders/batch', valid, async ({ sb, body, req }) =
     // Refus METIER : le message vient du fournisseur PayCard et nomme ce qui
     // bloque, ce que l'acheteur peut corriger.
     if (e instanceof LengopayRefused) throwApi('RAIL_REFUSED', 400, e.message);
+    if (payerInsufficientBalance(e)) throwApi('PAYER_INSUFFICIENT_BALANCE', 400, PAYER_INSUFFICIENT_MSG);
     throwApi('RAIL_INIT_FAILED', 502, "Échec de l'initialisation du paiement");
   }
 

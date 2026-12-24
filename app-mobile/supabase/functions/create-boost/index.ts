@@ -13,8 +13,7 @@ import { boostPrice } from '@shared/boost.ts';
 import {
   initForRail, toLocalGnAccount, isGnE164, railNeedsCard, LengopayRefused, railPhoneMessage,
   LENGOPAY_RAILS, railIsDeadEnd, railActionUrl, RAIL_NO_ACTION_MESSAGE, intentIsLive,
-  type LengopayMethod,
-} from '@shared/lengopay.ts';
+  type LengopayMethod, payerInsufficientBalance, PAYER_INSUFFICIENT_MSG } from '@shared/lengopay.ts';
 import { stripeClient, stripeConfigured, stripePublishableKey } from '@shared/stripe.ts';
 
 interface Body {
@@ -151,6 +150,7 @@ Deno.serve(makePost<Body>('/v1/boosts/create', valid, async ({ sb, body, req }) 
       // Le boost reserve n'a plus de chemin de reglement : on l'annule tout de
       // suite plutot que de le laisser en 'pending_payment' indefiniment.
       await sb.from('boosts').update({ status: 'cancelled' }).eq('id', boostId);
+      if (payerInsufficientBalance(e)) throwApi('PAYER_INSUFFICIENT_BALANCE', 400, PAYER_INSUFFICIENT_MSG);
       throwApi('RAIL_INIT_FAILED', 502, "Échec de l'initialisation du paiement");
     }
 
@@ -310,6 +310,7 @@ Deno.serve(makePost<Body>('/v1/boosts/create', valid, async ({ sb, body, req }) 
       // Refus METIER : le message du fournisseur nomme ce qui bloque, et le
       // vendeur peut le corriger.
       if (e instanceof LengopayRefused) throwApi('RAIL_REFUSED', 400, e.message);
+      if (payerInsufficientBalance(e)) throwApi('PAYER_INSUFFICIENT_BALANCE', 400, PAYER_INSUFFICIENT_MSG);
       throwApi('RAIL_INIT_FAILED', 502, "Échec de l'initialisation du paiement");
     }
 

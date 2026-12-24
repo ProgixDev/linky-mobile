@@ -23,8 +23,7 @@ import {
   initForRail, toLocalGnAccount, LENGOPAY_MAX_AMOUNT_MINOR, isGnE164,
   LENGOPAY_RAILS, railIsDeadEnd, railActionUrl, RAIL_NO_ACTION_MESSAGE,
   railNeedsCard, LengopayRefused, railPhoneMessage,
-  type LengopayMethod,
-} from '@shared/lengopay.ts';
+  type LengopayMethod, payerInsufficientBalance, PAYER_INSUFFICIENT_MSG } from '@shared/lengopay.ts';
 import { notifyDetached, displayNameOf, formatGNF } from '@shared/push.ts';
 import { stripeClient, stripeConfigured, stripePublishableKey } from '@shared/stripe.ts';
 import { DELIVERY_FEE_MINOR, resolveDeliveryAddressId } from '@shared/delivery.ts';
@@ -479,6 +478,7 @@ Deno.serve(makePost<Body>('/v1/orders/place', valid, async ({ sb, body, req }) =
         p_error_code:      'RAIL_INIT_FAILED',
         p_error_message:   (e instanceof Error ? e.message : String(e)).slice(0, 500),
       });
+      if (payerInsufficientBalance(e)) throwApi('PAYER_INSUFFICIENT_BALANCE', 400, PAYER_INSUFFICIENT_MSG);
       throwApi('RAIL_INIT_FAILED', 502, "Échec de l'initialisation du paiement");
     }
 
@@ -660,6 +660,7 @@ Deno.serve(makePost<Body>('/v1/orders/place', valid, async ({ sb, body, req }) =
     // fournisseur et nomme ce qui bloque. Un « Echec de l'initialisation »
     // generique laisserait l'acheteur ressayer la meme carte indefiniment.
     if (e instanceof LengopayRefused) throwApi('RAIL_REFUSED', 400, e.message);
+    if (payerInsufficientBalance(e)) throwApi('PAYER_INSUFFICIENT_BALANCE', 400, PAYER_INSUFFICIENT_MSG);
     throwApi('RAIL_INIT_FAILED', 502, "Échec de l'initialisation du paiement");
   }
 
