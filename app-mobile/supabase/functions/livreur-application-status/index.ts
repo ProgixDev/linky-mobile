@@ -9,6 +9,7 @@
 import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
+import { signFaceUrl } from '@shared/livreur-face.ts';
 
 // Empty-body endpoint — POST + idempotency-key to match the Linky API surface.
 type Body = Record<string, unknown>;
@@ -29,7 +30,7 @@ Deno.serve(makePost<Body>('/v1/livreur/application-status', valid, async ({ sb, 
     throwApi('INTERNAL_ERROR', 500, 'Erreur base de données');
   }
 
-  const { data: app, error: appErr } = await sb
+  const { data: appRow, error: appErr } = await sb
     .from('livreur_applications')
     .select('id, user_id, full_name, city, vehicle_type, id_photo_url, answers, status, reject_reason, reviewed_by, reviewed_at, created_at, updated_at')
     .eq('user_id', userId)
@@ -38,6 +39,8 @@ Deno.serve(makePost<Body>('/v1/livreur/application-status', valid, async ({ sb, 
     console.error('[livreur-application-status] application read error:', appErr);
     throwApi('INTERNAL_ERROR', 500, 'Erreur base de données');
   }
+  // The face photo is private: hand the courier a short-lived signed URL.
+  const app = appRow ? { ...appRow, id_photo_url: await signFaceUrl(sb, appRow.id_photo_url) } : null;
 
   const hasRole = !!user && Array.isArray(user.roles) && (user.roles as string[]).includes('livreur');
   if (hasRole) {

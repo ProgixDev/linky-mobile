@@ -1,5 +1,5 @@
 import { apiPost } from '@/shared/lib/api';
-import { uploadAvatar } from '@/shared/lib/photo-upload';
+import { uploadAvatar, uploadFacePhoto } from '@/shared/lib/photo-upload';
 import { uploadAsync } from 'expo-file-system/legacy';
 import { manipulateAsync } from 'expo-image-manipulator';
 
@@ -33,7 +33,7 @@ describe('uploadAvatar', () => {
 
     const r = await uploadAvatar('file://orig.jpg');
 
-    expect(r).toEqual({ ok: true, url: 'https://pub/x.jpg' });
+    expect(r).toEqual({ ok: true, url: 'https://pub/x.jpg', previewUri: 'file://small.jpg' });
     expect(mockApi).toHaveBeenCalledWith({
       path: '/photo-upload-url',
       body: { kind: 'avatar', filename: 'photo.jpg', content_type: 'image/jpeg' },
@@ -56,5 +56,28 @@ describe('uploadAvatar', () => {
     mockApi.mockRejectedValue(new Error('network'));
 
     expect((await uploadAvatar('file://orig.jpg')).ok).toBe(false);
+  });
+});
+
+describe('uploadFacePhoto', () => {
+  it('asks for the private livreur-face kind and returns the ref + local preview', async () => {
+    mockApi.mockResolvedValue({
+      upload_url: 'https://up',
+      public_url: 'https://x/storage/v1/object/livreur-faces/faces/u/a.jpg',
+      content_type: 'image/jpeg',
+    });
+    mockUpload.mockResolvedValue({ status: 200 });
+
+    const r = await uploadFacePhoto('file://orig.jpg');
+
+    expect(r).toEqual({
+      ok: true,
+      url: 'https://x/storage/v1/object/livreur-faces/faces/u/a.jpg',
+      previewUri: 'file://small.jpg',
+    });
+    expect(mockApi).toHaveBeenCalledWith({
+      path: '/photo-upload-url',
+      body: { kind: 'livreur-face', filename: 'photo.jpg', content_type: 'image/jpeg' },
+    });
   });
 });

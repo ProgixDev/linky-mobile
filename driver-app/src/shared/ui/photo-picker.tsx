@@ -4,7 +4,7 @@ import { Camera, Images as GalleryIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { uploadAvatar } from '@/shared/lib/photo-upload';
+import { uploadAvatar, uploadFacePhoto } from '@/shared/lib/photo-upload';
 import { colors } from '@/shared/theme/colors';
 
 import { AppText } from './text';
@@ -14,6 +14,13 @@ type Props = {
   onChange: (url: string) => void;
   disabled?: boolean;
   testID?: string;
+  /**
+   * 'avatar' (default): public profile photo; `value` is a viewable URL.
+   * 'face': the application's vetting photo, uploaded to a PRIVATE bucket; the URL
+   * handed to onChange is a reference that opens nothing, so the circle shows the
+   * local preview of the photo just taken instead.
+   */
+  kind?: 'avatar' | 'face';
 };
 
 const PICK_OPTS: ImagePicker.ImagePickerOptions = {
@@ -26,22 +33,33 @@ const PICK_OPTS: ImagePicker.ImagePickerOptions = {
 /**
  * Avatar capture — a circular face photo for the courier. Camera-first (front
  * selfie), with a gallery fallback so a denied camera permission is never a dead end.
- * Crops square, compresses + uploads via uploadAvatar, reports the public URL. Shows
+ * Crops square, compresses + uploads (uploadAvatar, or uploadFacePhoto for kind 'face'), reports the stored URL. Shows
  * busy + error states. NOT exported from the shared barrel: it pulls native image
  * modules, so only direct importers (application form, profil) take that weight.
  */
-export function PhotoPicker({ value, onChange, disabled, testID = 'photo-picker' }: Props) {
+export function PhotoPicker({
+  value,
+  onChange,
+  disabled,
+  testID = 'photo-picker',
+  kind = 'avatar',
+}: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  // A face reference is never viewable: show the preview only while it still matches.
+  const shown = kind === 'face' ? (value ? preview : null) : value;
 
   const process = async (uri: string | undefined) => {
     if (!uri) return;
     setBusy(true);
     setError(null);
-    const r = await uploadAvatar(uri);
+    const r = await (kind === 'face' ? uploadFacePhoto(uri) : uploadAvatar(uri));
     setBusy(false);
-    if (r.ok) onChange(r.url);
-    else setError(r.message);
+    if (r.ok) {
+      setPreview(r.previewUri);
+      onChange(r.url);
+    } else setError(r.message);
   };
 
   const fromGallery = async () => {
@@ -75,12 +93,12 @@ export function PhotoPicker({ value, onChange, disabled, testID = 'photo-picker'
       >
         {busy ? (
           <ActivityIndicator testID={`${testID}-busy`} color={colors.brand500} />
-        ) : value ? (
+        ) : shown ? (
           // expo-image is NOT NativeWind-interop'd here (same as CameraView), so the
           // fill MUST be an inline style — className h-full/w-full is ignored → 0-sized
           // → the circle looked empty even with a photo set.
           <Image
-            source={{ uri: value }}
+            source={{ uri: shown }}
             contentFit="cover"
             style={{ width: '100%', height: '100%' }}
           />
@@ -99,7 +117,7 @@ export function PhotoPicker({ value, onChange, disabled, testID = 'photo-picker'
         >
           <Camera size={16} color={colors.brand600} strokeWidth={2.25} />
           <AppText variant="caption" className="font-sans-medium text-brand-700">
-            {value ? 'Reprendre' : 'Prendre une photo'}
+            {shown ? 'Reprendre' : 'Prendre une photo'}
           </AppText>
         </Pressable>
         <Pressable

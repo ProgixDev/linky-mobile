@@ -11,9 +11,15 @@
 // accepts_qr_process + accepts_linky_terms MUST both be true (the inverted-QR
 // handoff + Linky terms are non-negotiable for a courier) → else
 // 400 MUST_ACCEPT_TERMS.
+//
+// id_photo_url (the face photo) must be the caller's OWN upload: a private ref
+// faces/<caller>/… (current Dépose), or a legacy public avatars/<caller>/… URL
+// from an older build, which is moved into the private bucket first. Anything
+// else → 400 PHOTO_INVALID. The response carries a signed URL, never the ref.
 import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
+import { adoptLegacyFace, facePathOf, FACE_FOLDER, legacyAvatarPathOf, signFaceUrl } from '@shared/livreur-face.ts';
 
 const VEHICLES = new Set(['moto', 'voiture', 'velo', 'a_pied']);
 
@@ -105,6 +111,25 @@ Deno.serve(makePost<Body>('/v1/livreur/apply', valid, async ({ sb, body, req }) 
     throwApi('ALREADY_LIVREUR', 409, 'Tu es déjà livreur.');
   }
 
+  // Face photo: only the caller's own upload, stored as a private ref.
+  let photoRef: string | null = null;
+  if (body.id_photo_url) {
+    const own = facePathOf(body.id_photo_url);
+    if (own) {
+      if (!own.startsWith(`${FACE_FOLDER}/${userId}/`)) throwApi('PHOTO_INVALID', 400, 'Photo invalide : reprends ta photo.');
+      photoRef = body.id_photo_url;
+    } else if (legacyAvatarPathOf(body.id_photo_url, userId)) {
+      try {
+        photoRef = await adoptLegacyFace(sb, userId, body.id_photo_url);
+      } catch (e) {
+        console.error('[livreur-apply] legacy face move failed:', e);
+        throwApi('PHOTO_UPLOAD_FAILED', 502, 'Échec de l’enregistrement de ta photo. Réessaie.');
+      }
+    } else {
+      throwApi('PHOTO_INVALID', 400, 'Photo invalide : reprends ta photo.');
+    }
+  }
+
   // none or 'rejected' → (re)create at pending, clearing any prior decision.
   const now = new Date().toISOString();
   const { data: application, error: upErr } = await sb
@@ -115,7 +140,7 @@ Deno.serve(makePost<Body>('/v1/livreur/apply', valid, async ({ sb, body, req }) 
         full_name: body.full_name.trim(),
         city: body.city.trim(),
         vehicle_type: body.vehicle_type,
-        id_photo_url: body.id_photo_url ?? null,
+        id_photo_url: photoRef,
         answers: body.answers,
         status: 'pending',
         reject_reason: null,
@@ -132,5 +157,5 @@ Deno.serve(makePost<Body>('/v1/livreur/apply', valid, async ({ sb, body, req }) 
     throwApi('INTERNAL_ERROR', 500, 'Erreur enregistrement candidature');
   }
 
-  return { body: { application } };
+  return { body: { application: { ...application, id_photo_url: await signFaceUrl(sb, application.id_photo_url) } } };
 }));

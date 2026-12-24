@@ -22,6 +22,7 @@
 import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
+import { FACE_BUCKET, FACE_FOLDER } from '@shared/livreur-face.ts';
 
 type Body = Record<string, never>;
 
@@ -160,21 +161,24 @@ Deno.serve(makePost<Body>('/v1/account/delete', valid, async ({ sb, req }) => {
     .eq('id', userId);
   if (eUp) { console.error('[delete-account] user update:', eUp); throwApi('INTERNAL_ERROR', 500, 'Erreur base de données'); }
 
-  // Profile photos (Linky avatar, Dépose face photo) live in the public
-  // `avatars` bucket under avatars/<user_id>/ — unlinking the URL above is not
-  // enough, the file stays reachable. Best-effort AFTER the account is severed:
-  // a storage hiccup must never leave someone unable to delete their account.
-  try {
-    const folder = `avatars/${userId}`;
-    const { data: files, error: eList } = await sb.storage.from('avatars').list(folder, { limit: 1000 });
-    if (eList) throw eList;
-    const paths = (files ?? []).map((f: { name: string }) => `${folder}/${f.name}`);
-    if (paths.length > 0) {
-      const { error: eRm } = await sb.storage.from('avatars').remove(paths);
-      if (eRm) throw eRm;
+  // Photos: the Linky/Dépose profile avatar lives in the public `avatars`
+  // bucket under avatars/<user_id>/ (so did the Dépose face photo before
+  // 2026-12-24); the face photo now lives in the private `livreur-faces` bucket
+  // under faces/<user_id>/. Unlinking the URLs above is not enough, the files
+  // stay. Best-effort AFTER the account is severed: a storage hiccup must never
+  // leave someone unable to delete their account.
+  for (const [bucket, folder] of [['avatars', `avatars/${userId}`], [FACE_BUCKET, `${FACE_FOLDER}/${userId}`]]) {
+    try {
+      const { data: files, error: eList } = await sb.storage.from(bucket).list(folder, { limit: 1000 });
+      if (eList) throw eList;
+      const paths = (files ?? []).map((f: { name: string }) => `${folder}/${f.name}`);
+      if (paths.length > 0) {
+        const { error: eRm } = await sb.storage.from(bucket).remove(paths);
+        if (eRm) throw eRm;
+      }
+    } catch (e) {
+      console.error(`[delete-account] ${bucket} cleanup for ${userId}:`, e);
     }
-  } catch (e) {
-    console.error(`[delete-account] avatar cleanup for ${userId}:`, e);
   }
 
   console.log(`[delete-account] user ${userId} soft-deleted`);

@@ -12,6 +12,7 @@ import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
 import { assertAdmin } from '@shared/admin.ts';
+import { signFaceUrl } from '@shared/livreur-face.ts';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -91,7 +92,7 @@ Deno.serve(makePost<Body>('/v1/admin/livreur/applications/decide', valid, async 
     fullName: app.full_name,
     city: app.city,
     vehicleType: app.vehicle_type,
-    idPhotoUrl: app.id_photo_url,
+    idPhotoUrl: await signFaceUrl(sb, app.id_photo_url),
     answers: app.answers,
     status: app.status,
     rejectReason: app.reject_reason ?? undefined,

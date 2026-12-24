@@ -130,6 +130,7 @@ export function ApplicationFormScreen() {
             <View className="items-center gap-1.5">
               <PhotoPicker
                 testID="onboarding-photo"
+                kind="face"
                 value={photo}
                 onChange={setPhoto}
                 disabled={submitting}

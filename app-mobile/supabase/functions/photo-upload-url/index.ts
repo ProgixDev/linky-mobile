@@ -9,12 +9,18 @@
 //   property:       properties/<user_id>/<random>-<file>      in bucket property-photos
 //   avatar:         avatars/<user_id>/<random>-<file>         in bucket avatars
 //   property-video: property-videos/<user_id>/<random>-<file> in bucket property-videos
+//   livreur-face:   faces/<user_id>/<random>-<file>           in bucket livreur-faces (PRIVATE)
+//
+// livreur-face is the courier's vetting photo: the bucket is private, so the
+// returned public_url is the stored reference (see _shared/livreur-face.ts), not
+// a viewable link. Endpoints that return it to a client sign it first.
 // The user_id prefix makes housekeeping (e.g. delete-on-account-deletion) trivial.
 import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
+import { FACE_BUCKET, FACE_FOLDER, faceRef } from '@shared/livreur-face.ts';
 
-type Kind = 'product' | 'property' | 'avatar' | 'property-video' | 'product-video';
+type Kind = 'product' | 'property' | 'avatar' | 'property-video' | 'product-video' | 'livreur-face';
 interface Body { kind: Kind; filename: string; content_type: string }
 
 const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -27,12 +33,13 @@ const KINDS: Record<Kind, { bucket: string; folder: string; mimes: string[] }> =
   avatar:           { bucket: 'avatars',          folder: 'avatars',         mimes: IMAGE_MIMES },
   'property-video': { bucket: 'property-videos',  folder: 'property-videos', mimes: VIDEO_MIMES },
   'product-video':  { bucket: 'product-videos',   folder: 'product-videos',  mimes: VIDEO_MIMES },
+  'livreur-face':   { bucket: FACE_BUCKET,        folder: FACE_FOLDER,       mimes: IMAGE_MIMES },
 };
 
 function valid(b: unknown): b is Body {
   if (typeof b !== 'object' || b === null) return false;
   const x = b as Record<string, unknown>;
-  if (typeof x.kind !== 'string' || !(x.kind in KINDS)) return false;
+  if (typeof x.kind !== 'string' || !Object.hasOwn(KINDS, x.kind)) return false;
   if (typeof x.filename !== 'string' || !NAME_RE.test(x.filename)) return false;
   if (typeof x.content_type !== 'string' || !KINDS[x.kind as Kind].mimes.includes(x.content_type)) return false;
   return true;
@@ -57,7 +64,9 @@ Deno.serve(makePost<Body>('/v1/photos/upload-url', valid, async ({ sb, body, req
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   if (!supabaseUrl) throwApi('CONFIG_MISSING', 500, 'Configuration manquante');
-  const publicUrl = `${supabaseUrl}/storage/v1/object/public/${bucket}/${path}`;
+  const publicUrl = body.kind === 'livreur-face'
+    ? faceRef(path)
+    : `${supabaseUrl}/storage/v1/object/public/${bucket}/${path}`;
 
   return {
     body: {

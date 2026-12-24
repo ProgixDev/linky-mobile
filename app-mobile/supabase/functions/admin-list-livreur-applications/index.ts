@@ -14,6 +14,7 @@ import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
 import { assertAdmin } from '@shared/admin.ts';
+import { signFaceUrls } from '@shared/livreur-face.ts';
 
 const STATUSES = new Set(['pending', 'approved', 'rejected']);
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/;
@@ -82,6 +83,8 @@ Deno.serve(makePost<Body>('/v1/admin/livreur/applications/list', valid, async ({
   }
 
   const rows = (data as AppRow[] | null) ?? [];
+  // Face photos are private: the console gets signed URLs valid one hour.
+  const photoUrls = await signFaceUrls(sb, rows.map((r) => r.id_photo_url));
   const userIds = [...new Set(rows.map((r) => r.user_id))];
 
   // Batch-load the primary phone + email for the page (one query each).
@@ -101,7 +104,7 @@ Deno.serve(makePost<Body>('/v1/admin/livreur/applications/list', valid, async ({
     }
   }
 
-  const applications = rows.map((r) => ({
+  const applications = rows.map((r, i) => ({
     id: r.id,
     userId: r.user_id,
     fullName: r.full_name,
@@ -109,7 +112,7 @@ Deno.serve(makePost<Body>('/v1/admin/livreur/applications/list', valid, async ({
     email: emailByUser.get(r.user_id) ?? null,
     city: r.city,
     vehicleType: r.vehicle_type,
-    idPhotoUrl: r.id_photo_url,
+    idPhotoUrl: photoUrls[i],
     answers: r.answers,
     status: r.status,
     rejectReason: r.reject_reason ?? undefined,

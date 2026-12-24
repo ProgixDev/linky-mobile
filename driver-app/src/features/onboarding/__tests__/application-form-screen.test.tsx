@@ -20,9 +20,16 @@ jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(() => Promise.resolve({ canceled: true })),
   CameraType: { front: 'front', back: 'back' },
 }));
+// The application's face photo goes to the PRIVATE bucket (uploadFacePhoto), never
+// to the public avatars bucket (uploadAvatar must not be called by this form).
 jest.mock('@/shared/lib/photo-upload', () => ({
-  uploadAvatar: jest.fn(() =>
-    Promise.resolve({ ok: true, url: 'https://cdn.linky.gn/avatars/x.jpg' }),
+  uploadAvatar: jest.fn(() => Promise.resolve({ ok: false, message: 'wrong bucket' })),
+  uploadFacePhoto: jest.fn(() =>
+    Promise.resolve({
+      ok: true,
+      url: 'https://x.supabase.co/storage/v1/object/livreur-faces/faces/u/x.jpg',
+      previewUri: 'file://small.jpg',
+    }),
   ),
 }));
 
@@ -110,7 +117,7 @@ describe('ApplicationFormScreen', () => {
       full_name: 'Mamadou Diallo',
       city: 'Conakry',
       vehicle_type: 'moto',
-      id_photo_url: 'https://cdn.linky.gn/avatars/x.jpg',
+      id_photo_url: 'https://x.supabase.co/storage/v1/object/livreur-faces/faces/u/x.jpg',
       answers: {
         zones: 'Kaloum, Ratoma',
         availability: 'Lun · 08:00–18:00',
