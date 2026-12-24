@@ -8,6 +8,7 @@ import Animated, {
   useAnimatedReaction,
 } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
+import { brand } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Text } from './Text';
 import { haptic } from '../../lib/haptics';
@@ -86,7 +87,7 @@ export function HoldToConfirmButton({
             left: 0,
             top: 0,
             bottom: 0,
-            backgroundColor: colors.primaryDeep,
+            backgroundColor: brand.primaryDeep, // fond : vert fonce dans les deux themes
           },
           fill,
         ]}

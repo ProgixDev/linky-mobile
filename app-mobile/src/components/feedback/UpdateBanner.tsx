@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Download } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+import { brand } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Text } from '../primitives/Text';
 import { useAppUpdate } from '../../lib/appUpdate';
@@ -50,7 +51,7 @@ export function UpdateBanner() {
           paddingHorizontal: 14,
           paddingVertical: 12,
           borderRadius: radii.lg,
-          backgroundColor: colors.primaryDeep,
+          backgroundColor: brand.primaryDeep, // fond : vert fonce dans les deux themes
         }}
       >
         <Download size={16} color="#FFFFFF" strokeWidth={2} />

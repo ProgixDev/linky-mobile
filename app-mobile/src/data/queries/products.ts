@@ -171,6 +171,10 @@ export function useProduct(id: string | undefined) {
   return useQuery({
     queryKey: ['product', id],
     enabled: !!id,
+    // 30 s au lieu des 5 min globales : la fiche porte le STOCK, qui decide des
+    // boutons d'achat. Juste apres un achat elle affichait encore « Il en
+    // reste 1 » sur un article epuise (client 2026-12-24).
+    staleTime: 30_000,
     queryFn: async (): Promise<Product | undefined> => {
       const { product } = await apiPost<{ product: Product }>({
         path: '/get-product',

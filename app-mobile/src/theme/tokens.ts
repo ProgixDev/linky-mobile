@@ -55,6 +55,14 @@ export const lightColors: Colors = {
 
 export const darkColors: Colors = {
   ...brand,
+  // TEXTES DE COULEUR (2026-12-24). primaryDeep et accentText servent de
+  // couleur de TEXTE sur primarySoft / accentSoft. Les valeurs de brand
+  // (vert et or fonces) sont pensees pour le fond creme : en sombre elles
+  // tombaient a 1,7:1 et 2,7:1 (« Paiement securise » illisible, client).
+  // Versions claires ici : 7,5:1 et 8,7:1. Un FOND qui veut le vert fonce
+  // importe brand.primaryDeep, pas colors.primaryDeep.
+  primaryDeep: '#5CC79B',
+  accentText: '#E8B866',
   discoverBg: '#0E1311',
   // Fully-black dark mode (client request 2026-07-22): true-black base surfaces,
   // cards/sheets lifted just enough for depth. No washed-out green tint.

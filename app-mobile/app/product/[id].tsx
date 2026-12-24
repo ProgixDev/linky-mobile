@@ -89,6 +89,9 @@ export default function ProductDetailRoute() {
     stock: sel.active && sel.selected ? sel.selected.stock : product?.stock,
     variantId: sel.selected?.id,
   });
+  // Un seul etat pour les deux boutons d'achat : grises ensemble (rupture,
+  // plafond atteint, combinaison non choisie), actifs ensemble.
+  const buyEnabled = gate.canAdd && !sel.incomplete;
   const { show } = useToast();
   const [photoIdx, setPhotoIdx] = useState(0);
   const galleryRef = useRef<ScrollView>(null);
@@ -827,7 +830,7 @@ export default function ProductDetailRoute() {
                   flex: 1,
                   height: 52,
                   borderRadius: 999,
-                  backgroundColor: gate.canAdd && !sel.incomplete ? colors.primary : colors.borderStrong,
+                  backgroundColor: buyEnabled ? colors.primary : colors.borderStrong,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -864,6 +867,13 @@ export default function ProductDetailRoute() {
                     show(t('create.variantsPick'), 'info');
                     return;
                   }
+                  // Meme etat que « Ajouter au panier » (client 2026-12-24) :
+                  // quand ce bouton-la est grise, celui-ci l'est aussi et dit
+                  // pourquoi, au lieu de mener au paiement d'un article epuise.
+                  if (gate.capReached) {
+                    show(t('product.stockCapToast', { count: gate.declared ?? 0 }), 'info');
+                    return;
+                  }
                   // « Acheter » MENE AU PANIER (client 2026-12-23) : l'acheteur y
                   // choisit sa quantite avant de payer. On n'efface plus le
                   // panier : l'article y est ajoute s'il n'y est pas encore, et
@@ -878,10 +888,6 @@ export default function ProductDetailRoute() {
                         (l.variantId ?? undefined) === (variantId ?? undefined),
                     );
                   if (!already) {
-                    if (gate.capReached) {
-                      show(t('product.stockCapToast', { count: gate.declared ?? 0 }), 'info');
-                      return;
-                    }
                     addToCart(
                       product.id,
                       product.shopId,
@@ -897,20 +903,26 @@ export default function ProductDetailRoute() {
                   height: 52,
                   paddingHorizontal: 18,
                   borderRadius: 999,
-                  backgroundColor: colors.accent,
+                  backgroundColor: buyEnabled ? colors.accent : colors.borderStrong,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 6,
                 }}
                 accessibilityLabel={t('a11y.buyNow')}
+                accessibilityState={{ disabled: !buyEnabled }}
               >
-                <Zap size={15} color="#2A1A05" strokeWidth={2.5} fill="#2A1A05" />
+                <Zap
+                  size={15}
+                  color={buyEnabled ? '#2A1A05' : '#FFFFFF'}
+                  strokeWidth={2.5}
+                  fill={buyEnabled ? '#2A1A05' : '#FFFFFF'}
+                />
                 <Text
                   style={{
                     fontSize: 13.5,
                     fontWeight: '700',
-                    color: '#2A1A05',
+                    color: buyEnabled ? '#2A1A05' : '#FFFFFF',
                     letterSpacing: 0,
                     lineHeight: 16,
                     includeFontPadding: false,

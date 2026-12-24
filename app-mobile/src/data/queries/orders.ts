@@ -388,6 +388,8 @@ export function useBuyerCancelOrder() {
       qc.invalidateQueries({ queryKey: ['my-orders-infinite'] });
       qc.invalidateQueries({ queryKey: ['wallet'] });
       qc.invalidateQueries({ queryKey: ['products'] });
+      // L'annulation remet l'article en stock : la fiche doit le montrer.
+      qc.invalidateQueries({ queryKey: ['product'] });
     },
   });
 }
