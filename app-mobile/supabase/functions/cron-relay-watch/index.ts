@@ -140,6 +140,88 @@ async function sendEmail(subject: string, html: string): Promise<boolean> {
   return delivered > 0;
 }
 
+
+const WITHDRAWALS_WATCH = 'withdrawals_waiting';
+const WAIT_MINUTES = 60;
+
+interface WaitingRow {
+  id: string;
+  amount_minor: number;
+  currency: string;
+  created_at: string;
+  payout_status: string | null;
+  payout_error: string | null;
+}
+
+/** Les retraits approuvés depuis plus d'une heure et toujours pas payés.
+ *  `null` si la lecture échoue : on ne conclut rien d'une erreur. */
+async function waitingWithdrawals(sb: ReturnType<typeof serviceClient>): Promise<WaitingRow[] | null> {
+  const before = new Date(Date.now() - WAIT_MINUTES * 60_000).toISOString();
+  const { data, error } = await sb
+    .from('withdrawal_requests')
+    .select('id, amount_minor, currency, created_at, payout_status, payout_error')
+    .eq('status', 'approved')
+    .lt('created_at', before)
+    .order('created_at', { ascending: true })
+    .limit(50);
+  if (error) {
+    console.error('[cron-relay-watch] withdrawal_requests:', error);
+    return null;
+  }
+  return (data ?? []) as WaitingRow[];
+}
+
+function withdrawalsEmail(v: Verdict, rows: WaitingRow[]): { subject: string; html: string } {
+  if (v.alert === 'recovered') {
+    return {
+      subject: 'Linky — plus aucun retrait en attente',
+      html: '<p>Tous les retraits en attente sont partis (ou ont été traités dans la console).</p>',
+    };
+  }
+  const totals = new Map<string, number>();
+  for (const r of rows) totals.set(r.currency, (totals.get(r.currency) ?? 0) + Number(r.amount_minor));
+  const total = [...totals].map(([c, n]) => `${n.toLocaleString('fr-FR')} ${c}`).join(' + ');
+  const lines = rows.slice(0, 10).map((r) => {
+    const why = r.payout_error ?? (r.payout_status ? `versement ${r.payout_status}` : 'pas encore versé');
+    return `<li>${escapeHtml(fmtUtc(r.created_at))} — ${Number(r.amount_minor).toLocaleString('fr-FR')} ${escapeHtml(r.currency)} — <code>${escapeHtml(why.slice(0, 160))}</code></li>`;
+  }).join('');
+  const prefix = v.alert === 'still_down' ? 'TOUJOURS — ' : '';
+  return {
+    subject: `${prefix}Linky — ${rows.length} retrait(s) en attente depuis plus d’une heure`,
+    html: `<p><strong>${rows.length} retrait(s) approuvé(s) n’ont pas été versés</strong> (total ${escapeHtml(total)}). Les vendeurs attendent leur argent, les fonds sont retenus.</p>
+      <ul>${lines}</ul>
+      <p>À faire : console admin → Retraits. Si le motif est « Caisse Pay Out insuffisante », alimenter la caisse de versement chez Lengo Pay puis cliquer « Verser » ; sinon « Virer à la main ».</p>
+      <p style="color:#666">Rappel toutes les 3 h tant qu’il en reste, et un e-mail quand la file est vide.</p>`,
+  };
+}
+
+/** Note le contrôle et envoie l'e-mail qu'ops_watch_record demande. */
+async function record(
+  sb: ReturnType<typeof serviceClient>,
+  name: string,
+  ok: boolean,
+  error: string | null,
+  mail: (v: Verdict) => { subject: string; html: string },
+): Promise<(Verdict & { sent: boolean | null }) | null> {
+  const { data, error: rpcErr } = await sb.rpc('ops_watch_record', { p_name: name, p_ok: ok, p_error: error });
+  if (rpcErr) {
+    console.error('[cron-relay-watch] ops_watch_record', name, rpcErr);
+    return null;
+  }
+  const v = data as Verdict;
+  let sent: boolean | null = null;
+  if (v.alert) {
+    const { subject, html } = mail(v);
+    sent = await sendEmail(subject, html);
+    if (!sent && v.alert !== 'recovered') {
+      // Personne n'est prévenu : le passage suivant doit réessayer.
+      const { error: e2 } = await sb.rpc('ops_watch_alert_failed', { p_name: name });
+      if (e2) console.error('[cron-relay-watch] ops_watch_alert_failed:', e2);
+    }
+  }
+  return { ...v, sent };
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   const expected = Deno.env.get('LINKY_CRON_SECRET') ?? '';
   const provided = req.headers.get('x-cron-secret') ?? '';
@@ -168,28 +250,33 @@ Deno.serve(async (req: Request): Promise<Response> => {
       : `lengopay:${balance.reason ?? '?'}`;
 
   const sb = serviceClient();
-  const { data, error: rpcErr } = await sb.rpc('ops_watch_record', {
-    p_name: WATCH,
-    p_ok: ok,
-    p_error: error,
+  const relay = await record(sb, WATCH, ok, error, emailFor);
+  if (!ok) console.error('[cron-relay-watch] KO', error, 'fail_count', relay?.fail_count);
+
+  // ── 2. RETRAITS EN ATTENTE ─────────────────────────────────────────────
+  // Un retrait « approved » est censé partir tout seul (LINKY_AUTO_PAYOUT) ou
+  // être versé depuis la console. Quand l'automatisme bute (caisse Pay Out
+  // insuffisante, IP refusée, numéro inutilisable…), la demande attend en
+  // silence, fonds retenus, et le vendeur ne voit rien venir. Déjà arrivé :
+  // « Caisse Pay Out insuffisante » et « Payouts require an IP whitelist ».
+  const waiting = await waitingWithdrawals(sb);
+  const wd = waiting
+    ? await record(
+      sb,
+      WITHDRAWALS_WATCH,
+      waiting.length === 0,
+      waiting.length ? `${waiting.length} retrait(s) en attente` : null,
+      (v) => withdrawalsEmail(v, waiting),
+    )
+    : null;
+
+  return json(200, {
+    ok,
+    relay: health,
+    alert: relay?.alert ?? null,
+    sent: relay?.sent ?? null,
+    fail_count: relay?.fail_count ?? null,
+    withdrawals_waiting: waiting?.length ?? null,
+    withdrawals_alert: wd?.alert ?? null,
   });
-  if (rpcErr) {
-    console.error('[cron-relay-watch] ops_watch_record:', rpcErr);
-    return json(500, { error: 'record failed' });
-  }
-  const verdict = data as Verdict;
-
-  let sent: boolean | null = null;
-  if (verdict.alert) {
-    const { subject, html } = emailFor(verdict);
-    sent = await sendEmail(subject, html);
-    if (!sent && verdict.alert !== 'recovered') {
-      // Personne n'est prévenu : le passage suivant doit réessayer.
-      const { error: e2 } = await sb.rpc('ops_watch_alert_failed', { p_name: WATCH });
-      if (e2) console.error('[cron-relay-watch] ops_watch_alert_failed:', e2);
-    }
-  }
-  if (!ok) console.error('[cron-relay-watch] KO', error, 'fail_count', verdict.fail_count);
-
-  return json(200, { ok, relay: health, alert: verdict.alert, sent, fail_count: verdict.fail_count });
 });

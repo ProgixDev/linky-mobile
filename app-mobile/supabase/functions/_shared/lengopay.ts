@@ -953,6 +953,9 @@ export async function initForRail(
     return { payId: v1.pay_id, step: { kind: 'webview', url: v1.payment_url } };
   }
 
+  // Seul PayCard n'a pas de type_account v2, et il passe toujours par la page
+  // hebergee ci-dessus : ce cas ne peut pas arriver, on le dit au typage.
+  if (!rail.typeAccount) throw new Error(`[lengopay] ${method} : aucun type_account v2`);
   const v2 = await initPaymentV2({
     amount_minor: req.amount_minor,
     currency: req.currency,
