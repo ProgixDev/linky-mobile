@@ -15,8 +15,7 @@
 //      retour à la normale) et on envoie l'e-mail qu'il demande.
 //
 // Destinataires : secret LINKY_OPS_ALERT_EMAIL (adresses séparées par des
-// virgules). Envoi par Resend (RESEND_API_KEY + RESEND_FROM, déjà en service
-// pour les codes de connexion).
+// virgules). Envoi : voir sendEmail.
 import { serviceClient } from '@shared/db.ts';
 import { getAccountBalance, lengopayConfigured, relayHealth } from '@shared/lengopay.ts';
 
@@ -83,44 +82,79 @@ function emailFor(v: Verdict): { subject: string; html: string } {
   };
 }
 
+// Même chemin que export-my-data : Resend quand RESEND_API_KEY ET RESEND_FROM
+// sont posés (RESEND_FROM ne l'est pas au 2026-12-25), sinon le relais e-mail
+// de la page d'accueil (Vercel → Gmail), déjà prouvé pour les codes de
+// connexion. Il ne prend qu'un destinataire par appel. L'alerte compte comme
+// partie dès qu'UNE adresse l'a reçue : réessayer renverrait un doublon aux
+// autres.
 async function sendEmail(subject: string, html: string): Promise<boolean> {
-  const key = Deno.env.get('RESEND_API_KEY');
-  const from = Deno.env.get('RESEND_FROM');
   const to = (Deno.env.get('LINKY_OPS_ALERT_EMAIL') ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  if (!key || !from || to.length === 0) {
-    console.error('[cron-relay-watch] alerte NON envoyée : RESEND_* ou LINKY_OPS_ALERT_EMAIL manquant');
+  if (to.length === 0) {
+    console.error('[cron-relay-watch] alerte NON envoyée : LINKY_OPS_ALERT_EMAIL manquant');
     return false;
   }
-  try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        from,
-        to,
-        subject,
-        html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px">
-          <h2 style="color:#0A5240;margin:0 0 12px">Linky — veille</h2>${html}</div>`,
-      }),
-    });
-    if (!r.ok) {
+  const body = `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px">
+    <h2 style="color:#0A5240;margin:0 0 12px">Linky — veille</h2>${html}</div>`;
+
+  const key = Deno.env.get('RESEND_API_KEY');
+  const from = Deno.env.get('RESEND_FROM');
+  if (key && from) {
+    try {
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+        body: JSON.stringify({ from, to, subject, html: body }),
+      });
+      if (r.ok) return true;
       console.error('[cron-relay-watch] resend', r.status, (await r.text().catch(() => '')).slice(0, 300));
-      return false;
+    } catch (e) {
+      console.error('[cron-relay-watch] resend threw:', e);
     }
-    return true;
-  } catch (e) {
-    console.error('[cron-relay-watch] resend threw:', e);
+    // On retombe sur le relais e-mail : une alerte vaut bien un second chemin.
+  }
+
+  const landing = Deno.env.get('LANDING_OTP_URL');
+  const secret = Deno.env.get('OTP_EMAIL_SECRET');
+  if (!landing || !secret) {
+    console.error('[cron-relay-watch] alerte NON envoyée : ni Resend ni LANDING_OTP_URL/OTP_EMAIL_SECRET');
     return false;
   }
+  let delivered = 0;
+  for (const addr of to) {
+    try {
+      const r = await fetch(`${landing.replace(/\/+$/, '')}/api/send-mail`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-otp-secret': secret },
+        body: JSON.stringify({ to: addr, subject, html: body }),
+      });
+      if (r.ok) delivered++;
+      else console.error('[cron-relay-watch] send-mail', r.status, (await r.text().catch(() => '')).slice(0, 200));
+    } catch (e) {
+      console.error('[cron-relay-watch] send-mail threw:', e);
+    }
+  }
+  return delivered > 0;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
   const expected = Deno.env.get('LINKY_CRON_SECRET') ?? '';
   const provided = req.headers.get('x-cron-secret') ?? '';
   if (!expected || provided !== expected) return json(401, { error: 'unauthorized' });
+
+  // Essai à blanc de la chaîne d'alerte : prouver qu'un e-mail ARRIVE sans
+  // attendre une vraie panne. Même porte (x-cron-secret).
+  const payload = await req.json().catch(() => null) as { test?: unknown } | null;
+  if (payload?.test === true) {
+    const sent = await sendEmail(
+      'Linky — essai de la veille des paiements',
+      '<p>Ceci est un essai : la veille du relais Lengopay est en service et ses alertes arrivent bien ici. Rien à faire.</p>',
+    );
+    return json(sent ? 200 : 502, { test: true, sent });
+  }
 
   if (!lengopayConfigured()) return json(200, { skipped: 'lengopay not configured' });
 
