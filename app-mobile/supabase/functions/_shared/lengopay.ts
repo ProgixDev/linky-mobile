@@ -85,6 +85,21 @@ function relaySecret(): string {
   return Deno.env.get('LINKY_LENGOPAY_RELAY_SECRET') ?? '';
 }
 
+/** Le relais répond-il (GET /health, sans secret ni clé) ? `null` quand aucun
+ *  relais n'est configuré. Sert à la veille (cron-relay-watch) pour distinguer
+ *  « serveur à terre » de « Lengopay refuse la clé ou l'IP ». */
+export async function relayHealth(): Promise<{ ok: boolean; reason?: string } | null> {
+  const relay = relayBase();
+  if (!relay) return null;
+  try {
+    const res = await fetchWithTimeout(`${relay}/health`, { method: 'GET' });
+    await res.body?.cancel().catch(() => {});
+    return res.ok ? { ok: true } : { ok: false, reason: `HTTP_${res.status}` };
+  } catch (e) {
+    return { ok: false, reason: e instanceof Error && e.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK' };
+  }
+}
+
 function baseUrl(): string {
   return Deno.env.get('LINKY_LENGOPAY_BASE_URL') || 'https://portal.lengopay.com';
 }

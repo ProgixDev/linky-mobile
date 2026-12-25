@@ -877,3 +877,6 @@ verify_jwt = false
 
 [functions.list-home-promos]
 verify_jwt = false
+
+[functions.cron-relay-watch]
+verify_jwt = false
