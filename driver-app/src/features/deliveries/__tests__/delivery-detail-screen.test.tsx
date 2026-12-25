@@ -173,6 +173,39 @@ describe('<DeliveryDetailScreen />', () => {
     expect(screen.queryByTestId('delivery-detail-scan-button')).toBeNull();
   });
 
+  // Régression 2026-12-25 : une course annulée (annulation acheteur avant la remise)
+  // affichait encore « Scanner la livraison ».
+  it('a cancelled delivery shows a closed note and no action buttons', async () => {
+    mockGet.mockResolvedValue({ ...DETAIL, status: 'cancelled' });
+    render(<DeliveryDetailScreen id="d1" />);
+    expect(await screen.findByTestId('delivery-detail-closed')).toHaveTextContent(/Course annulée/);
+    expect(screen.getByTestId('delivery-detail-status')).toHaveTextContent('Annulée');
+    expect(screen.queryByTestId('delivery-detail-scan-button')).toBeNull();
+    expect(screen.queryByTestId('delivery-detail-pickup-button')).toBeNull();
+    expect(screen.queryByTestId('delivery-detail-issue-button')).toBeNull();
+  });
+
+  it('a delivered delivery shows a closed note, not the scan step', async () => {
+    mockGet.mockResolvedValue({ ...DETAIL, status: 'delivered' });
+    render(<DeliveryDetailScreen id="d1" />);
+    expect(await screen.findByTestId('delivery-detail-closed')).toHaveTextContent(
+      /Livraison terminée/,
+    );
+    expect(screen.queryByTestId('delivery-detail-scan-button')).toBeNull();
+  });
+
+  it('a pickup refused because the order was cancelled meanwhile shows the cancelled note, not a network error', async () => {
+    mockGet.mockResolvedValueOnce(DETAIL).mockResolvedValueOnce({ ...DETAIL, status: 'cancelled' });
+    mockPickup.mockResolvedValueOnce(false);
+
+    render(<DeliveryDetailScreen id="d1" />);
+    fireEvent.press(await screen.findByTestId('delivery-detail-pickup-button'));
+
+    expect(await screen.findByTestId('delivery-detail-closed')).toHaveTextContent(/Course annulée/);
+    expect(screen.queryByTestId('delivery-detail-pickup-error')).toBeNull();
+    expect(screen.queryByTestId('delivery-detail-pickup-button')).toBeNull();
+  });
+
   it('reports a delivery problem (→ failed) and drops it from the active list', async () => {
     mockGet.mockResolvedValue(DETAIL); // assigned
 

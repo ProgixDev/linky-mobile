@@ -24,6 +24,27 @@ const STATUS_LABEL: Record<string, string> = {
   assigned: 'Assignée',
   in_transit: 'En cours',
   delivered: 'Livrée',
+  failed: 'Échouée',
+  cancelled: 'Annulée',
+};
+
+// Une course n'est actionnable (récupérer, scanner, signaler) que tant qu'elle est
+// assignée ou en cours. Avant le 2026-12-25, une course annulée (l'acheteur peut
+// annuler avant la remise depuis le 2026-12-24), livrée ou échouée affichait encore
+// « Scanner la livraison » — que le serveur refusait ensuite.
+const CLOSED_NOTE: Partial<Record<string, { title: string; body: string }>> = {
+  cancelled: {
+    title: 'Course annulée',
+    body: 'La commande a été annulée. Ne récupère pas le colis — et s’il est déjà avec toi, rapporte-le à la boutique.',
+  },
+  delivered: {
+    title: 'Livraison terminée',
+    body: 'Cette commande a déjà été remise au client.',
+  },
+  failed: {
+    title: 'Problème signalé',
+    body: 'Un problème a été signalé sur cette course. Elle ne t’est plus attribuée.',
+  },
 };
 
 const ISSUE_REASONS: { key: DeliveryIssueReason; label: string }[] = [
@@ -188,9 +209,17 @@ export function DeliveryDetailScreen({ id }: { id: string }) {
     if (ok) {
       setDetail({ ...detail, status: 'in_transit' });
       setDeliveryStatus(detail.id, 'in_transit');
-    } else {
-      setPickupError('Impossible de marquer la récupération. Vérifie ta connexion et réessaie.');
+      return;
     }
+    // L'échec peut venir d'une course annulée entre-temps : on relit avant de
+    // parler de connexion.
+    const fresh = await getDelivery(detail.id).catch(() => null);
+    if (fresh && fresh.status !== 'assigned') {
+      setDetail(fresh);
+      setDeliveryStatus(detail.id, fresh.status);
+      return;
+    }
+    setPickupError('Impossible de marquer la récupération. Vérifie ta connexion et réessaie.');
   }, [detail, pickingUp, setDeliveryStatus]);
 
   // Report a problem — the unhappy path (assigned/in_transit → failed). Drops the
@@ -303,8 +332,8 @@ export function DeliveryDetailScreen({ id }: { id: string }) {
                   {formatGnf(detail.cashToCollectGnf)}
                 </AppText>
                 <AppText variant="caption" className="text-ink-muted">
-                  Paiement à la livraison : encaisse ce montant en espèces avant de scanner le QR
-                  du client.
+                  Paiement à la livraison : encaisse ce montant en espèces avant de scanner le QR du
+                  client.
                 </AppText>
               </>
             ) : (
@@ -442,7 +471,16 @@ export function DeliveryDetailScreen({ id }: { id: string }) {
             />
           </Card>
         ) : phase.kind === 'detail' ? (
-          issueOpen ? (
+          detail.status !== 'assigned' && detail.status !== 'in_transit' ? (
+            <Card className="gap-2 bg-surface-muted" testID="delivery-detail-closed">
+              <AppText variant="title">
+                {CLOSED_NOTE[detail.status]?.title ?? 'Course terminée'}
+              </AppText>
+              <AppText variant="body">
+                {CLOSED_NOTE[detail.status]?.body ?? 'Cette course n’est plus active.'}
+              </AppText>
+            </Card>
+          ) : issueOpen ? (
             <Card className="gap-3" testID="delivery-detail-issue">
               <AppText variant="title">Quel est le problème ?</AppText>
               {issueError ? (
