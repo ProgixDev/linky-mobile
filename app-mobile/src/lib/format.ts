@@ -48,6 +48,23 @@ export function formatRelativeFR(date: Date | string | number): string {
   return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
 }
 
+const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+/**
+ * Horodatage d'un message : la DATE à côté de l'heure (client 2026-12-26 :
+ * « rajouter la date à côté de l'heure pour avoir un historique »). Avant, deux
+ * messages à des jours d'écart affichaient « 14:00 » puis « 01:49 » sans qu'on
+ * sache lequel était le plus récent. L'année n'apparaît que si elle diffère de
+ * celle de `now`. Heure locale de l'appareil, comme l'affichage d'avant.
+ */
+export function formatMessageStamp(date: Date | string | number, now: Date = new Date()): string {
+  const d = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const year = d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`;
+  return `${d.getDate()} ${MOIS_COURTS[d.getMonth()]}${year} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function maskPhone(phone: string): string {
   // +224 622 55 12 88 -> +224 622 •• 12 88
   if (phone.length < 8) return phone;

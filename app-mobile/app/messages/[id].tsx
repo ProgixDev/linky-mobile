@@ -23,7 +23,7 @@ import { I } from '../../src/icons/Icon';
 import { useConversation, useSendMessage, useMarkConversationRead } from '../../src/data/queries';
 import { useToast } from '../../src/components/feedback/Toast';
 import { useAuth } from '../../src/stores/auth';
-import { formatGNF } from '../../src/lib/format';
+import { formatGNF, formatMessageStamp } from '../../src/lib/format';
 import { priceWithFeeGnf } from '../../src/lib/fees';
 
 const MESSAGE_MAX_LENGTH = 2000;
@@ -230,7 +230,7 @@ export default function ChatRoute() {
                   textTransform: 'none',
                 }}
               >
-                {new Date(m.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                {formatMessageStamp(m.at)}
                 {isMine && m.seen ? ` · ${t('messages.chatSeen')}` : ''}
               </Text>
             </View>
