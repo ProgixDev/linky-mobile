@@ -91,12 +91,52 @@ async function callRefresh(refreshToken: string): Promise<RefreshResponse> {
   return (await res.json()) as RefreshResponse;
 }
 
-// Single-flight refresh: many in-flight requests can 401 at once; collapse them
-// onto one /session-refresh so we don't burn the refresh-token rotation chain.
-let refreshInFlight: Promise<RefreshResponse> | null = null;
-async function refreshOnce(refreshToken: string): Promise<RefreshResponse> {
+// Rafraîchissement SÉRIALISÉ — le même que l'app Linky (corrigé là-bas le
+// 2026-08-11, jamais reporté ici avant le 2026-12-26).
+//
+// Le serveur fait TOURNER le jeton de rafraîchissement à chaque usage, et voit
+// dans tout jeton déjà tourné qui revient un VOL : il révoque alors TOUTES les
+// sessions du compte (Dépose ET Linky). Avant : le jeton était lu par chaque
+// appelant AVANT le verrou et écrit APRÈS, donc une requête un peu en retard
+// pouvait rejouer l'ancien — d'où des reconnexions par OTP à répétition (client
+// 2026-12-26 : « il faut à chaque fois que je me connecte avec le code OTP »).
+//   1. le jeton est lu DANS le verrou, au moment de l'envoi ;
+//   2. les nouveaux jetons sont écrits DANS le verrou ;
+//   3. un rafraîchissement tout juste fait n'est pas refait (les 401 qui
+//      arrivent juste après rejouent avec le nouveau jeton d'accès).
+let refreshInFlight: Promise<RefreshResponse | null> | null = null;
+let lastRefreshAt = 0;
+const REFRESH_COOLDOWN_MS = 10_000;
+
+/** Pour les tests seulement : oublie le dernier rafraîchissement. */
+export function resetRefreshStateForTests(): void {
+  refreshInFlight = null;
+  lastRefreshAt = 0;
+}
+
+/** Appelé UNIQUEMENT quand le serveur déclare le jeton de rafraîchissement
+ *  mort (401). Enregistré par le magasin d'auth, qui repasse à l'écran de
+ *  connexion. Un rappel plutôt qu'un import : le magasin importe déjà ce
+ *  module. */
+let onSessionLost: (() => void) | null = null;
+export function setOnSessionLost(cb: (() => void) | null): void {
+  onSessionLost = cb;
+}
+
+/** `null` : un rafraîchissement vient d'aboutir, le jeton d'accès est neuf. */
+export async function refreshTokens(): Promise<RefreshResponse | null> {
+  if (!refreshInFlight && Date.now() - lastRefreshAt < REFRESH_COOLDOWN_MS) return null;
   if (!refreshInFlight) {
-    refreshInFlight = callRefresh(refreshToken).finally(() => {
+    refreshInFlight = (async () => {
+      const token = await session.getRefreshToken();
+      if (!token) {
+        throw new ApiError(401, { code: 'NO_REFRESH_TOKEN', message_fr: 'Session expirée' });
+      }
+      const next = await callRefresh(token);
+      await session.set(next);
+      lastRefreshAt = Date.now();
+      return next;
+    })().finally(() => {
       refreshInFlight = null;
     });
   }
@@ -144,17 +184,19 @@ export async function apiPost<T>({
 
   let res = await send(await buildHeaders());
 
-  // 401 with a token → one silent refresh, then retry once. On refresh failure the
-  // session is cleared (the user is effectively signed out) and the 401 propagates.
-  if (res.status === 401 && authed) {
-    const refresh = await session.getRefreshToken();
-    if (refresh) {
-      try {
-        const next = await refreshOnce(refresh);
-        await session.set(next);
-        res = await send(await buildHeaders());
-      } catch {
+  // 401 avec une session → un rafraîchissement silencieux, puis un seul nouvel
+  // essai. La session n'est effacée QUE si le serveur rejette le jeton de
+  // rafraîchissement (401) : une coupure réseau ou un 5xx pendant le
+  // rafraîchissement ne déconnecte plus le livreur — la requête échoue, la
+  // session reste, le prochain appel réessaie.
+  if (res.status === 401 && authed && (await session.getRefreshToken())) {
+    try {
+      await refreshTokens();
+      res = await send(await buildHeaders());
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
         await session.clear();
+        onSessionLost?.();
       }
     }
   }

@@ -1,3 +1,4 @@
+import { setOnSessionLost } from '@/shared/lib/api';
 import { session } from '@/shared/lib/session';
 
 import { requestOtp, verifyOtp, refreshSession, signInWithPassword } from '../lib/auth-api';
@@ -12,6 +13,13 @@ jest.mock('@/shared/lib/session', () => ({
   },
 }));
 
+// Le rappel « session perdue » que le magasin enregistre auprès du client API
+// (lu dans les appels du double AVANT que beforeEach ne les efface).
+jest.mock('@/shared/lib/api', () => ({
+  ...jest.requireActual('@/shared/lib/api'),
+  setOnSessionLost: jest.fn(),
+}));
+
 jest.mock('../lib/auth-api', () => ({
   requestOtp: jest.fn(),
   verifyOtp: jest.fn(),
@@ -20,6 +28,7 @@ jest.mock('../lib/auth-api', () => ({
 }));
 
 const mockSession = session as jest.Mocked<typeof session>;
+const sessionLost = (setOnSessionLost as jest.Mock).mock.calls[0]?.[0] as (() => void) | undefined;
 const mockRequestOtp = requestOtp as jest.Mock;
 const mockVerifyOtp = verifyOtp as jest.Mock;
 const mockRefreshSession = refreshSession as jest.Mock;
@@ -170,14 +179,17 @@ describe('resendCode', () => {
 });
 
 describe('session lifecycle', () => {
-  it('init with a stored refresh token rehydrates an authenticated session', async () => {
+  // Régression 2026-12-26 (client : OTP à chaque ouverture) : le démarrage ne
+  // touche plus au réseau ni au jeton — le client API rafraîchit au premier 401.
+  it('init with a stored refresh token is authenticated without any network call', async () => {
     mockSession.getRefreshToken.mockResolvedValue('sess.secret');
-    mockRefreshSession.mockResolvedValue({ access_token: 'a2', refresh_token: 'r2' });
 
     await useAuthStore.getState().init();
 
-    expect(mockSession.set).toHaveBeenCalledWith({ access_token: 'a2', refresh_token: 'r2' });
     expect(useAuthStore.getState().status).toBe('authenticated');
+    expect(mockRefreshSession).not.toHaveBeenCalled();
+    expect(mockSession.set).not.toHaveBeenCalled();
+    expect(mockSession.clear).not.toHaveBeenCalled();
   });
 
   it('init with no refresh token lands unauthenticated', async () => {
@@ -189,14 +201,14 @@ describe('session lifecycle', () => {
     expect(mockRefreshSession).not.toHaveBeenCalled();
   });
 
-  it('init clears the session when refresh fails', async () => {
-    mockSession.getRefreshToken.mockResolvedValue('sess.secret');
-    mockRefreshSession.mockRejectedValue(new Error('invalid'));
+  it('a session declared lost by the server returns to the sign-in screen', async () => {
+    useAuthStore.setState({ status: 'authenticated', user: bundle.user });
+    expect(sessionLost).toBeInstanceOf(Function);
 
-    await useAuthStore.getState().init();
+    sessionLost?.();
 
-    expect(mockSession.clear).toHaveBeenCalled();
     expect(useAuthStore.getState().status).toBe('unauthenticated');
+    expect(useAuthStore.getState().user).toBeNull();
   });
 
   it('signOut clears secure-storage tokens and becomes unauthenticated', async () => {

@@ -1,4 +1,10 @@
-import { ApiError, apiPost, toToastMessage } from '../api';
+import {
+  ApiError,
+  apiPost,
+  resetRefreshStateForTests,
+  setOnSessionLost,
+  toToastMessage,
+} from '../api';
 import { session } from '../session';
 
 // The token store is mocked so the 401→refresh→retry path is observable without
@@ -37,6 +43,8 @@ beforeEach(() => {
   mockSession.getRefreshToken.mockReset().mockResolvedValue(null);
   mockSession.set.mockReset().mockResolvedValue(undefined);
   mockSession.clear.mockReset().mockResolvedValue(undefined);
+  resetRefreshStateForTests();
+  setOnSessionLost(null);
 });
 
 describe('apiPost headers', () => {
@@ -138,6 +146,102 @@ describe('apiPost 401 → refresh → retry', () => {
 
     await expect(apiPost({ path: '/get-delivery' })).rejects.toBeInstanceOf(ApiError);
     expect(mockSession.clear).toHaveBeenCalled();
+  });
+
+  it('signals the session as lost when the server rejects the refresh token', async () => {
+    const lost = jest.fn();
+    setOnSessionLost(lost);
+    mockSession.getAccessToken.mockResolvedValue('stale');
+    mockSession.getRefreshToken.mockResolvedValue('refresh-tok');
+    fetchMock
+      .mockResolvedValueOnce(res(401, { error: { code: 'UNAUTHORIZED', message_fr: 'x' } }))
+      .mockResolvedValueOnce(
+        res(401, { error: { code: 'REFRESH_TOKEN_REUSE_DETECTED', message_fr: 'y' } }),
+      );
+
+    await expect(apiPost({ path: '/get-delivery' })).rejects.toMatchObject({ status: 401 });
+    expect(lost).toHaveBeenCalledTimes(1);
+  });
+
+  // Régression 2026-12-26 : une coupure réseau pendant le rafraîchissement
+  // effaçait la session — le livreur devait refaire un OTP.
+  it('keeps the session when the refresh fails on the network', async () => {
+    const lost = jest.fn();
+    setOnSessionLost(lost);
+    mockSession.getAccessToken.mockResolvedValue('stale');
+    mockSession.getRefreshToken.mockResolvedValue('refresh-tok');
+    fetchMock
+      .mockResolvedValueOnce(res(401, { error: { code: 'UNAUTHORIZED', message_fr: 'x' } }))
+      .mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await expect(apiPost({ path: '/get-delivery' })).rejects.toMatchObject({ status: 401 });
+    expect(mockSession.clear).not.toHaveBeenCalled();
+    expect(lost).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session when the refresh endpoint answers 5xx', async () => {
+    mockSession.getAccessToken.mockResolvedValue('stale');
+    mockSession.getRefreshToken.mockResolvedValue('refresh-tok');
+    fetchMock
+      .mockResolvedValueOnce(res(401, { error: { code: 'UNAUTHORIZED', message_fr: 'x' } }))
+      .mockResolvedValueOnce(res(503, { error: { code: 'INTERNAL_ERROR', message_fr: 'z' } }));
+
+    await expect(apiPost({ path: '/get-delivery' })).rejects.toBeInstanceOf(ApiError);
+    expect(mockSession.clear).not.toHaveBeenCalled();
+  });
+
+  // Régression 2026-12-26 : deux requêtes en 401 au même moment ne doivent
+  // envoyer qu'UN rafraîchissement — un 2e avec l'ancien jeton = « rejeu » pour
+  // le serveur, qui révoque toutes les sessions du compte.
+  it('collapses concurrent 401s onto a single refresh', async () => {
+    let refreshToken = 'r1';
+    mockSession.getRefreshToken.mockImplementation(async () => refreshToken);
+    mockSession.set.mockImplementation(async (t) => {
+      refreshToken = t.refresh_token;
+    });
+    mockSession.getAccessToken.mockResolvedValue('stale');
+    const refreshBodies: string[] = [];
+    fetchMock.mockImplementation(
+      async (url: string, init: { body: string; headers: Record<string, string> }) => {
+        if (url.endsWith('/session-refresh')) {
+          refreshBodies.push(init.body);
+          return res(200, { access_token: 'fresh', refresh_token: 'r2' });
+        }
+        return init.headers.authorization === 'Bearer fresh'
+          ? res(200, { ok: true })
+          : res(401, { error: { code: 'UNAUTHORIZED', message_fr: 'x' } });
+      },
+    );
+    mockSession.getAccessToken.mockImplementation(async () =>
+      refreshToken === 'r2' ? 'fresh' : 'stale',
+    );
+
+    await Promise.all([
+      apiPost({ path: '/list-livreur-deliveries' }),
+      apiPost({ path: '/livreur-wallet' }),
+      apiPost({ path: '/get-delivery' }),
+    ]);
+
+    expect(refreshBodies).toEqual([JSON.stringify({ refresh_token: 'r1' })]);
+  });
+
+  it('does not refresh again right after a successful refresh', async () => {
+    mockSession.getRefreshToken.mockResolvedValue('refresh-tok');
+    mockSession.getAccessToken.mockResolvedValue('stale');
+    fetchMock
+      .mockResolvedValueOnce(res(401, { error: { code: 'UNAUTHORIZED', message_fr: 'x' } }))
+      .mockResolvedValueOnce(res(200, { access_token: 'fresh', refresh_token: 'r2' }))
+      .mockResolvedValueOnce(res(200, { ok: 1 }))
+      // 2e appel, juste après : 401 tardif -> rejoue SANS nouveau rafraîchissement
+      .mockResolvedValueOnce(res(401, { error: { code: 'UNAUTHORIZED', message_fr: 'x' } }))
+      .mockResolvedValueOnce(res(200, { ok: 2 }));
+
+    await apiPost({ path: '/a' });
+    await expect(apiPost({ path: '/b' })).resolves.toEqual({ ok: 2 });
+    const refreshCalls = fetchMock.mock.calls.filter(([u]) =>
+      String(u).endsWith('/session-refresh'),
+    );
+    expect(refreshCalls).toHaveLength(1);
   });
 
   it('does not attempt a refresh when there is no refresh token', async () => {

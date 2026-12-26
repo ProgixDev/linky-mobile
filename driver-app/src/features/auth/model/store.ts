@@ -1,12 +1,11 @@
 import { create } from 'zustand';
 
-import { ApiError, apiPost } from '@/shared/lib/api';
+import { ApiError, apiPost, setOnSessionLost } from '@/shared/lib/api';
 import { unregisterPushToken } from '@/shared/lib/push';
 import { session } from '@/shared/lib/session';
 import { appStorage } from '@/shared/lib/storage';
 
 import {
-  refreshSession,
   requestOtp,
   signInWithPassword as apiSignInWithPassword,
   updateProfile as apiUpdateProfile,
@@ -91,21 +90,20 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   pendingPhone: null,
   devCode: null,
 
+  // Démarrage SANS réseau (2026-12-26, client : « il faut à chaque fois que je
+  // me connecte avec le code OTP »). Avant, chaque ouverture faisait tourner le
+  // jeton de rafraîchissement et EFFAÇAIT la session au moindre échec — hors
+  // ligne, délai dépassé, réponse perdue en 3G. Désormais, comme dans Linky :
+  // un jeton présent = connecté ; le client API rafraîchit tout seul au premier
+  // 401, et seul un refus du serveur ramène à l'écran de connexion
+  // (setOnSessionLost plus bas).
   init: async () => {
     const refresh = await session.getRefreshToken();
     if (!refresh) {
       set({ status: 'unauthenticated' });
       return;
     }
-    try {
-      const tokens = await refreshSession(refresh);
-      await session.set(tokens);
-      set({ user: await loadCachedUser(), status: 'authenticated' });
-    } catch {
-      // Refresh token invalid/expired/offline → require a fresh sign-in.
-      await session.clear();
-      set({ status: 'unauthenticated' });
-    }
+    set({ user: await loadCachedUser(), status: 'authenticated' });
   },
 
   requestCode: async (phone) => {
@@ -263,3 +261,18 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 }));
 
 export const selectIsAuthenticated = (s: AuthState): boolean => s.status === 'authenticated';
+
+// Le serveur a déclaré la session morte (jeton de rafraîchissement expiré,
+// révoqué ou rejoué) : le client API a déjà effacé les jetons, on repasse à
+// l'écran de connexion. Seul chemin qui déconnecte sans que le livreur le
+// demande.
+setOnSessionLost(() => {
+  void cacheUser(null);
+  useAuthStore.setState({
+    user: null,
+    status: 'unauthenticated',
+    otpId: null,
+    pendingPhone: null,
+    devCode: null,
+  });
+});
