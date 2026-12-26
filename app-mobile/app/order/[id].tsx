@@ -76,6 +76,60 @@ function stageIndexOf(order: Order, isCod: boolean): number {
 }
 
 /**
+ * Commande arretee avant son terme (client 2026-12-25 : « le process doit
+ * s'arreter la lorsque j'annule ma commande et doit mentionner "Commande
+ * annulee" »). Avant, une commande annulee retombait sur l'etape 2 et le suivi
+ * affichait encore « En cours de remise » et « Remise confirmee ».
+ * Remboursee apres une annulation de l'acheteur = annulee, pour lui.
+ */
+function endedAs(order: Order): 'cancelled' | 'refunded' | null {
+  if (order.status === 'cancelled') return 'cancelled';
+  if (order.status === 'refunded') {
+    return order.events.some((e) => (e as { kind?: string }).kind === 'buyer_cancel')
+      ? 'cancelled'
+      : 'refunded';
+  }
+  return null;
+}
+
+/**
+ * Derniere etape REELLEMENT atteinte avant l'arret, lue dans les evenements
+ * (le statut, lui, ne dit plus rien une fois annule). Payee ou confirmee sans
+ * envoi : on etait en preparation.
+ */
+function reachedBeforeEnd(order: Order, isCod: boolean): number {
+  const ev = order.events as Array<{ kind?: string; label?: string }>;
+  if (ev.some((e) => e.kind === 'shipped')) return 3;
+  const confirmed = isCod
+    ? ev.some((e) => typeof e.label === 'string' && e.label.startsWith('Commande confirm'))
+    : ev.some((e) => e.label === 'Paiement reçu en séquestre');
+  if (confirmed) return 2;
+  return isCod ? 0 : -1;
+}
+
+/**
+ * « Total paye » seulement si l'argent est VRAIMENT parti. Avant le
+ * 2026-12-25, une commande en especes annulee affichait « Total paye 20 250
+ * GNF » juste sous « Tu n'as rien a payer ».
+ */
+function totalLabelKey(order: Order, isCod: boolean): string {
+  if (isCod) {
+    if (endedAs(order)) return 'order.totalPlain';
+    return order.status === 'released' ? 'order.totalPaid' : 'order.totalDueCod';
+  }
+  if (order.status === 'placed') return 'order.totalPlain';
+  if (endedAs(order) && reachedBeforeEnd(order, false) < 1) return 'order.totalPlain';
+  return 'order.totalPaid';
+}
+
+/** La date de l'arret : l'evenement qui l'a cause, sinon le dernier. */
+function endedAt(order: Order): string | null {
+  const ev = order.events as Array<{ kind?: string; at: string }>;
+  const cause = ev.find((e) => e.kind === 'buyer_cancel' || e.kind === 'unpaid_expired');
+  return (cause ?? ev[ev.length - 1])?.at ?? null;
+}
+
+/**
  * Le bouton n'est qu'un AFFICHAGE : buyer_cancel_order decide seul et refuse
  * hors fenetre. Especes et don : rien au sequestre, 'placed' compte aussi.
  */
@@ -121,6 +175,12 @@ export default function OrderRoute() {
   }
 
   const idx = stageIndexOf(order, isCod);
+  const ended = endedAs(order);
+  // Arretee : seules les etapes atteintes restent, toutes faites, puis la ligne
+  // de fin. Sinon : le suivi complet.
+  const shownStages = ended ? STAGES.slice(0, reachedBeforeEnd(order, isCod) + 1) : STAGES;
+  const doneBefore = ended ? shownStages.length : idx;
+  const endedDate = ended ? endedAt(order) : null;
 
   const isBuyer = !!meId && meId === order.buyerId;
   const isSeller = !!meId && meId === order.sellerId;
@@ -249,7 +309,7 @@ export default function OrderRoute() {
           )}
           <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 6 }} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ fontSize: 14, fontWeight: '700' }}>{t('order.totalPaid')}</Text>
+            <Text style={{ fontSize: 14, fontWeight: '700' }}>{t(totalLabelKey(order, isCod))}</Text>
             <Text style={{ fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
               {formatGNF(order.totalGnf)}
             </Text>
@@ -323,10 +383,10 @@ export default function OrderRoute() {
         <View style={{ marginTop: 18 }}>
           <MicroLabel label={t(isCod ? 'order.stageStatusCod' : 'order.stageStatus')} />
           <Card padding={16}>
-            {STAGES.map((s, i, arr) => {
-              const done = i < idx;
-              const current = i === idx;
-              const action = i === arr.length - 1 && !done && !current;
+            {shownStages.map((s, i, arr) => {
+              const done = i < doneBefore;
+              const current = !ended && i === idx;
+              const action = !ended && i === arr.length - 1 && !done && !current;
               // Match by event identity (kind/label), not by array index — events
               // can arrive out of expected order or skip stages (place→pay→ship
               // can fold to a single batch on offline replays).
@@ -354,19 +414,22 @@ export default function OrderRoute() {
                     >
                       {(done || current) && <I.check size={12} color="#FFFFFF" stroke={3} />}
                     </View>
-                    {i < arr.length - 1 && (
+                    {(i < arr.length - 1 || !!ended) && (
                       <View
                         style={{
                           width: 2,
                           flex: 1,
-                          backgroundColor: i < idx ? colors.primary : colors.border,
+                          // Arretee : vert entre etapes faites, gris vers la ligne de fin.
+                          backgroundColor: (ended ? i < arr.length - 1 : i < idx)
+                            ? colors.primary
+                            : colors.border,
                           marginTop: 2,
                           minHeight: 30,
                         }}
                       />
                     )}
                   </View>
-                  <View style={{ flex: 1, paddingBottom: i < arr.length - 1 ? 22 : 0 }}>
+                  <View style={{ flex: 1, paddingBottom: i < arr.length - 1 || ended ? 22 : 0 }}>
                     <Text
                       style={{
                         fontSize: 13,
@@ -410,6 +473,41 @@ export default function OrderRoute() {
                 </View>
               );
             })}
+            {ended && (
+              <View style={{ flexDirection: 'row', gap: 12 }} testID="order-stage-ended">
+                <View
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: 999,
+                    backgroundColor: colors.danger,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <I.close size={12} color="#FFFFFF" stroke={3} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: colors.danger }}>
+                    {t(ended === 'cancelled' ? 'order.stageCancelled' : 'order.stageRefunded')}
+                  </Text>
+                  {endedDate && (
+                    <Text
+                      variant="micro"
+                      tone="muted"
+                      style={{ marginTop: 2, letterSpacing: 0, textTransform: 'none' }}
+                    >
+                      {new Date(endedDate).toLocaleString('fr-FR', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            )}
           </Card>
         </View>
 
