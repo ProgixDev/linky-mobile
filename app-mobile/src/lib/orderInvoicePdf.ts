@@ -1,5 +1,5 @@
 import { formatGNF } from './format';
-import { escHtml as esc, pdfAvailable, shareHtmlAsPdf } from './pdfShare';
+import { escHtml as esc, pdfAvailable, pdfHeaderHtml, PDF_HEADER_CSS, shareHtmlAsPdf } from './pdfShare';
 import type { Order, PaymentMethod } from '../data/types';
 
 /**
@@ -104,10 +104,10 @@ export function orderInvoiceHtml(
   th.c, th.r { text-align: inherit; }
   th.c { text-align: center; } th.r { text-align: right; }
   tr.total td { border-bottom: none; border-top: 2px solid #0A5240; padding-top: 3mm; font-size: 12.5pt; }
+  ${PDF_HEADER_CSS}
   footer { margin-top: 9mm; border-top: 1px solid #E4E8EC; padding-top: 3mm; text-align: center; font-size: 8.5pt; color: #6B7480; }
 </style></head><body>
-  <h1>Facture</h1>
-  <div class="ref">Commande #${esc(o.reference)} · ${esc(dateFr(paidAt))}</div>
+  ${pdfHeaderHtml(`Commande Nº ${o.reference}`, `Facture · ${dateFr(paidAt)}`)}
 
   <table>
     ${row('Vendeur', parties.shopName || '—')}

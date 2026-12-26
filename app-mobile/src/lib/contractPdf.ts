@@ -1,4 +1,4 @@
-import { pdfAvailable, shareHtmlAsPdf } from './pdfShare';
+import { pdfAvailable, pdfHeaderHtml, PDF_HEADER_CSS, shareHtmlAsPdf } from './pdfShare';
 import { formatGNF } from './format';
 import { formatBookingDate } from '../components/booking/BookingUI';
 import type { Booking } from '../data/types';
@@ -145,10 +145,10 @@ export function contractHtml(b: Booking): string {
   .sig div { flex: 1; border: 1px solid #E4E8EC; border-radius: 3mm; padding: 3mm; }
   .sig .who { font-size: 9pt; color: #6B7480; }
   .sig .when { font-size: 10pt; font-weight: 600; margin-top: 1mm; }
+  ${PDF_HEADER_CSS}
   footer { margin-top: 9mm; border-top: 1px solid #E4E8EC; padding-top: 3mm; text-align: center; font-size: 8.5pt; color: #6B7480; }
 </style></head><body>
-  <h1>${esc(title)}</h1>
-  <div class="ref">Référence ${esc(b.id)}</div>
+  ${pdfHeaderHtml(title, `Référence ${b.id}`)}
 
   <table>
     ${row(isSale ? 'Vendeur' : 'Propriétaire', c.landlord_name)}

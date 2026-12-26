@@ -1,3 +1,4 @@
+import { LINKY_LOGO_PDF_DATA_URI } from './linkyLogoPdf';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
 /**
@@ -85,4 +86,22 @@ export function escHtml(s: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+/**
+ * L'en-tête commun des PDF Linky : le logo à gauche, le titre et sa ligne de
+ * référence à côté. `title` et `sub` sont échappés ici.
+ */
+export const PDF_HEADER_CSS = `
+  .lk-head { display: flex; align-items: center; gap: 5mm; margin-bottom: 7mm; }
+  .lk-head img { height: 13mm; width: auto; }
+  .lk-head h1 { margin: 0 0 1mm; }
+  .lk-head .ref { margin: 0; }
+`;
+
+export function pdfHeaderHtml(title: string, sub: string): string {
+  return `<header class="lk-head">
+    <img src="${LINKY_LOGO_PDF_DATA_URI}" alt="Linky">
+    <div><h1>${escHtml(title)}</h1><div class="ref">${escHtml(sub)}</div></div>
+  </header>`;
 }
