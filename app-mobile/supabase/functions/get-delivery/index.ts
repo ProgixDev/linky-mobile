@@ -10,6 +10,7 @@
 import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
+import { deliveryIsCallable, verifiedPhoneOf } from '@shared/contact-phone.ts';
 
 interface Body {
   delivery_id: string;
@@ -83,8 +84,11 @@ Deno.serve(
     }
     const order = orderData as OrderRow;
 
-    // 3. Buyer display name (nullable → client falls back to "Customer"). No phone or
-    //    other PII: the order carries no verified buyer phone (spec 002 — out of scope).
+    // 3. Buyer display name (nullable → client falls back to "Customer"). Plus, depuis
+    //    le 2026-12-27 (client : « appels avec les clients »), son numéro VÉRIFIÉ —
+    //    seulement tant que la course est vivante (assignée / en route) ; la
+    //    requête est déjà limitée à la course DE ce livreur. Acheteur inscrit par
+    //    e-mail sans numéro vérifié → null, et pas de bouton d'appel.
     const { data: buyer } = await sb
       .from('users')
       .select('display_name')
@@ -127,7 +131,10 @@ Deno.serve(
           paymentMethod: order.payment_method ?? null,
           status: order.status,
         },
-        buyer: { displayName: (buyer?.display_name as string | null) ?? null },
+        buyer: {
+          displayName: (buyer?.display_name as string | null) ?? null,
+          phone: deliveryIsCallable(delivery.status) ? await verifiedPhoneOf(sb, order.buyer_id) : null,
+        },
         // Route-map coords (quartier/ville level): client drop-off + boutique pickup.
         clientLocation:
           delivery.gps_lat != null && delivery.gps_lng != null

@@ -176,6 +176,27 @@ describe('getDelivery', () => {
     expect((await getDelivery('d1')).cashToCollectGnf).toBeNull();
   });
 
+  // 2026-12-27 (client : « appels avec les clients ») : le numéro vérifié du
+  // client passe ; un format inattendu est ignoré, jamais composé.
+  it('maps the buyer verified phone, and drops a malformed one', async () => {
+    mockApiPost.mockResolvedValueOnce({
+      ...detailWire,
+      buyer: { displayName: 'Mariama', phone: '+224610000036' },
+    });
+    expect((await getDelivery('d1')).buyerPhone).toBe('+224610000036');
+
+    mockApiPost.mockResolvedValueOnce({
+      ...detailWire,
+      buyer: { displayName: 'Mariama', phone: '610 00 00 36; rm' },
+    });
+    const r = await getDelivery('d1');
+    expect(r.buyerPhone).toBeNull();
+    expect(r.buyerName).toBe('Mariama');
+
+    mockApiPost.mockResolvedValueOnce({ ...detailWire, buyer: { displayName: 'Mariama' } });
+    expect((await getDelivery('d1')).buyerPhone).toBeNull();
+  });
+
   it('falls back to "Customer" when the buyer display name is null (AC-1)', async () => {
     mockApiPost.mockResolvedValue({ ...detailWire, buyer: { displayName: null } });
 

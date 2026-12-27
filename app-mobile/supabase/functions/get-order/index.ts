@@ -7,6 +7,7 @@ import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
 import {
+import { deliveryIsCallable, verifiedPhoneOf } from '@shared/contact-phone.ts';
   mapOrder,
   mapOrderItem,
   mapPaymentIntent,
@@ -100,6 +101,8 @@ Deno.serve(makePost<Body>('/v1/orders/get', valid, async ({ sb, body, req }) => 
     city: string | null;
     livreurId: string | null;
     livreurName: string | null;
+    /** Numéro vérifié du livreur — pour l'ACHETEUR seulement, course vivante. */
+    livreurPhone: string | null;
     clientLocation: { lat: number; lng: number } | null;
     livreurLocation: { lat: number; lng: number; at: string | null } | null;
   } | null = null;
@@ -124,11 +127,17 @@ Deno.serve(makePost<Body>('/v1/orders/get', valid, async ({ sb, body, req }) => 
         .maybeSingle();
       livreurName = (livreur?.display_name as string | null) ?? null;
     }
+    // L'acheteur peut appeler SON livreur tant que la course est vivante
+    // (client 2026-12-27). Le vendeur, lui, ne reçoit jamais ce numéro.
+    const livreurPhone = isBuyer && deliveryIsCallable(d.status)
+      ? await verifiedPhoneOf(sb, d.livreur_id)
+      : null;
     delivery = {
       status: d.status,
       city: (d.delivery_address?.city as string | null) ?? null,
       livreurId: d.livreur_id,
       livreurName,
+      livreurPhone,
       // Drop-off (client) + the courier's last live position — feeds the buyer's
       // tracking map. quartier/ville-level coords; livreurLocation null until the
       // first ping.

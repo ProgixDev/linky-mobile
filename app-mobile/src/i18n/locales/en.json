@@ -1745,6 +1745,7 @@
     "downloadInvoice": "Download the invoice",
     "preparingInvoice": "Preparing…",
     "trackCourier": "Track the courier",
+    "callCourier": "Call the courier · {{phone}}",
     "howWasIt": "How did your order go?",
     "rateShop": "Rate the shop",
     "scanBuyerQr": "Scan the buyer's QR code",

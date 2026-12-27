@@ -105,7 +105,19 @@ const DeliveryDetailWireSchema = z.object({
       status: z.string().optional(),
     })
     .nullish(),
-  buyer: z.object({ displayName: z.string().nullish() }).nullish(),
+  buyer: z
+    .object({
+      displayName: z.string().nullish(),
+      // Numéro VÉRIFIÉ du client, rendu seulement pendant une course vivante
+      // (client 2026-12-27 : « appels avec les clients »). Un format inattendu
+      // est ignoré plutôt que de faire échouer tout l'écran.
+      phone: z
+        .string()
+        .regex(/^\+\d{8,15}$/)
+        .nullish()
+        .catch(null),
+    })
+    .nullish(),
   // Route-map coords (quartier/ville level), added by get-delivery. Both nullable —
   // a delivery can predate geocoding, or a shop may have no coords yet.
   clientLocation: z.object({ lat: z.number(), lng: z.number() }).nullish(),
@@ -148,6 +160,8 @@ export const DeliveryDetailSchema = z.object({
   addressDistrict: z.string(),
   addressDetails: z.string(), // full street — revealed here, unlike the list (AC-10)
   buyerName: z.string(),
+  /** E.164 du client, ou null (pas de numéro vérifié / course close). */
+  buyerPhone: z.string().nullable(),
   status: DeliveryStatusSchema,
   // Route-map coords (null when the backend has none). The driver's own live GPS is
   // read on-device (expo-location) — never from the server.

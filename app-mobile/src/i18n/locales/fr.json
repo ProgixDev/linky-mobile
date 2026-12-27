@@ -1745,6 +1745,7 @@
     "downloadInvoice": "Télécharger la facture",
     "preparingInvoice": "Préparation…",
     "trackCourier": "Suivre le livreur",
+    "callCourier": "Appeler le livreur · {{phone}}",
     "howWasIt": "Comment s'est passée ta commande ?",
     "rateShop": "Noter la boutique",
     "scanBuyerQr": "Scanner le QR de l'acheteur",

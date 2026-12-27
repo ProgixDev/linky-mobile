@@ -97,6 +97,7 @@ export async function getDelivery(deliveryId: string): Promise<DeliveryDetail> {
     addressDistrict: w.deliveryAddress?.district ?? '',
     addressDetails: w.deliveryAddress?.details ?? '',
     buyerName: buyerName ? buyerName : 'Customer',
+    buyerPhone: w.buyer?.phone ?? null,
     status: statusOrUnassigned.parse(w.status),
     // Route-map coords come straight from get-delivery (no client-side geocoding).
     clientLocation: w.clientLocation

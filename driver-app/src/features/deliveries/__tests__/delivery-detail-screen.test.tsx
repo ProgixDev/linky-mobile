@@ -1,3 +1,5 @@
+import { Linking } from 'react-native';
+
 import { act, fireEvent, render, screen, waitFor } from '@/shared/testing/render';
 
 import {
@@ -70,6 +72,7 @@ const DETAIL: DeliveryDetail = {
   addressDistrict: 'Kaloum',
   addressDetails: '12 Rue de la Paix',
   buyerName: 'Mariama',
+  buyerPhone: null,
   status: 'assigned',
   clientLocation: null,
   pickup: null,
@@ -171,6 +174,31 @@ describe('<DeliveryDetailScreen />', () => {
 
     expect(await screen.findByTestId('delivery-detail-pickup-error')).toBeOnTheScreen();
     expect(screen.queryByTestId('delivery-detail-scan-button')).toBeNull();
+  });
+
+  // Client 2026-12-27 : « appels avec les clients ».
+  it('offers to call the customer on a live delivery with a verified number', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    mockGet.mockResolvedValue({ ...DETAIL, buyerPhone: '+224610000036' });
+    render(<DeliveryDetailScreen id="d1" />);
+
+    fireEvent.press(await screen.findByTestId('delivery-detail-call-buyer'));
+
+    expect(open).toHaveBeenCalledWith('tel:+224610000036');
+  });
+
+  it('shows no call button when the customer has no verified number', async () => {
+    mockGet.mockResolvedValue({ ...DETAIL, buyerPhone: null });
+    render(<DeliveryDetailScreen id="d1" />);
+    expect(await screen.findByTestId('delivery-detail')).toBeOnTheScreen();
+    expect(screen.queryByTestId('delivery-detail-call-buyer')).toBeNull();
+  });
+
+  it('shows no call button once the delivery is closed', async () => {
+    mockGet.mockResolvedValue({ ...DETAIL, status: 'delivered', buyerPhone: '+224610000036' });
+    render(<DeliveryDetailScreen id="d1" />);
+    expect(await screen.findByTestId('delivery-detail-closed')).toBeOnTheScreen();
+    expect(screen.queryByTestId('delivery-detail-call-buyer')).toBeNull();
   });
 
   // Régression 2026-12-25 : une course annulée (annulation acheteur avant la remise)

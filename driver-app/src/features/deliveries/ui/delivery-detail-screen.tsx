@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { cn } from '@/shared/lib/cn';
 import { makeId } from '@/shared/lib/id';
@@ -355,6 +355,18 @@ export function DeliveryDetailScreen({ id }: { id: string }) {
               {detail.buyerName}
             </AppText>
           </View>
+          {/* Appeler le client (client 2026-12-27) : seulement sur une course
+              vivante, et seulement si le client a un numéro vérifié. */}
+          {detail.buyerPhone && (detail.status === 'assigned' || detail.status === 'in_transit') ? (
+            <Button
+              testID="delivery-detail-call-buyer"
+              variant="secondary"
+              label={`Appeler le client · ${detail.buyerPhone}`}
+              onPress={() => {
+                void Linking.openURL(`tel:${detail.buyerPhone}`).catch(() => {});
+              }}
+            />
+          ) : null}
           <View className="gap-0.5">
             <AppText variant="caption" className="text-ink-muted">
               Adresse de livraison

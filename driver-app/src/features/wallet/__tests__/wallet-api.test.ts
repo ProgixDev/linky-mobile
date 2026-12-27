@@ -1,6 +1,11 @@
 import { apiPost } from '@/shared/lib/api';
 
-import { cancelWithdrawal, fetchWallet, requestWithdrawal } from '../lib/wallet-api';
+import {
+  cancelWithdrawal,
+  fetchOwnGnPhone,
+  fetchWallet,
+  requestWithdrawal,
+} from '../lib/wallet-api';
 
 jest.mock('@/shared/lib/api', () => ({ apiPost: jest.fn() }));
 const mockPost = apiPost as jest.Mock;
@@ -64,5 +69,28 @@ describe('wallet-api', () => {
       path: '/wallet-withdraw-cancel',
       body: { request_id: 'w1' },
     });
+  });
+});
+
+// Client 2026-12-27 : le numéro de connexion pré-remplit le retrait.
+describe('fetchOwnGnPhone', () => {
+  it('returns the verified Guinean number as local digits', async () => {
+    mockPost.mockResolvedValue({ user: { id: 'u1', phone: '+224661234567' } });
+    expect(await fetchOwnGnPhone()).toBe('661234567');
+    expect(mockPost).toHaveBeenCalledWith({ path: '/get-me' });
+  });
+
+  it('returns null for a foreign, missing or malformed number', async () => {
+    mockPost.mockResolvedValueOnce({ user: { id: 'u1', phone: '+33758554344' } });
+    expect(await fetchOwnGnPhone()).toBeNull();
+    mockPost.mockResolvedValueOnce({ user: { id: 'u1', phone: null } });
+    expect(await fetchOwnGnPhone()).toBeNull();
+    mockPost.mockResolvedValueOnce({ user: { id: 'u1', phone: '+2245' } });
+    expect(await fetchOwnGnPhone()).toBeNull();
+  });
+
+  it('never throws (network error -> null)', async () => {
+    mockPost.mockRejectedValue(new Error('offline'));
+    await expect(fetchOwnGnPhone()).resolves.toBeNull();
   });
 });

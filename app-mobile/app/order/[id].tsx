@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Image } from 'expo-image';
@@ -377,6 +377,21 @@ export default function OrderRoute() {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- /track typedRoute regenerates next start
                 onPress={() => router.push(`/track/${order.id}` as any)}
               />
+              {/* Appeler son livreur (client 2026-12-27) : le serveur ne rend ce
+                  numéro qu'à l'acheteur, et seulement course vivante. */}
+              {!!order.delivery?.livreurPhone && (
+                <View style={{ marginTop: 8 }}>
+                  <Button
+                    variant="secondary"
+                    block
+                    label={t('order.callCourier', { phone: order.delivery.livreurPhone })}
+                    leading={<I.phone size={16} color={colors.text} />}
+                    onPress={() => {
+                      void Linking.openURL(`tel:${order.delivery?.livreurPhone}`).catch(() => {});
+                    }}
+                  />
+                </View>
+              )}
             </View>
           )}
 

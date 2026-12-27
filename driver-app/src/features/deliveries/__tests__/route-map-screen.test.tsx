@@ -54,6 +54,7 @@ const detail = (over: Partial<DeliveryDetail> = {}): DeliveryDetail => ({
   addressDistrict: 'Kaloum',
   addressDetails: '12 Rue de la Paix',
   buyerName: 'Mariama',
+  buyerPhone: null,
   status: 'assigned',
   clientLocation: { lat: 9.535, lng: -13.68 },
   pickup: { name: 'TechShop', city: 'Conakry', lat: 9.51, lng: -13.71 },

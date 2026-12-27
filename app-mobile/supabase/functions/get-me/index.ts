@@ -21,6 +21,7 @@
 import { makePost } from '@shared/wrap.ts';
 import { throwApi } from '@shared/errors.ts';
 import { requireUser } from '@shared/auth.ts';
+import { verifiedPhoneOf } from '@shared/contact-phone.ts';
 
 // Corps vide — POST + cle d'idempotence, comme le reste de l'API Linky.
 type Body = Record<string, unknown>;
@@ -39,5 +40,7 @@ Deno.serve(makePost<Body>('/v1/me', valid, async ({ sb, req }) => {
     console.error('[get-me] select error:', error);
     throwApi('INTERNAL_ERROR', 500, 'Erreur lecture profil');
   }
-  return { body: { user } };
+  // Son PROPRE numéro vérifié : Dépose en pré-remplit le numéro de retrait
+  // (client 2026-12-27). Lecture seule, jamais celui d'un autre.
+  return { body: { user: { ...user, phone: await verifiedPhoneOf(sb, userId) } } };
 }));

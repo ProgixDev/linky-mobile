@@ -444,6 +444,9 @@ export interface OrderDelivery {
   city: string | null;
   livreurId: ID | null;
   livreurName: string | null;
+  /** Numéro vérifié du livreur (E.164) — rendu à l'ACHETEUR seulement, pendant
+   *  une course assignée ou en route (client 2026-12-27). Absent sinon. */
+  livreurPhone?: string | null;
   /** Drop-off (client) coords for the buyer tracking map — quartier/ville-level. */
   clientLocation?: { lat: number; lng: number } | null;
   /** The courier's last live position (pushed every ~15s while en route), or null. */

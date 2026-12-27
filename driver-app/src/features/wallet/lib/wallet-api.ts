@@ -1,4 +1,8 @@
+import { z } from 'zod';
+
 import { apiPost } from '@/shared/lib/api';
+
+import { isValidGnPhone, normalizeGnPhone } from './money';
 
 import { WalletWireSchema, type Wallet } from '../model/schema';
 
@@ -12,6 +16,28 @@ export async function fetchWallet(): Promise<Wallet> {
   const parsed = WalletWireSchema.safeParse(data);
   if (!parsed.success) throw new Error('Unexpected wallet response');
   return parsed.data;
+}
+
+const MePhoneSchema = z.object({
+  user: z.object({ phone: z.string().nullish() }).passthrough(),
+});
+
+/**
+ * Le numéro guinéen VÉRIFIÉ du livreur (celui de sa connexion), en chiffres
+ * locaux « 6XXXXXXXX », ou null. Sert à pré-remplir le retrait (client
+ * 2026-12-27 : « le numéro […] permettra d'utiliser celui-ci pour les
+ * retraits »). Ne lève jamais : sans numéro, le champ reste simplement vide.
+ */
+export async function fetchOwnGnPhone(): Promise<string | null> {
+  try {
+    const parsed = MePhoneSchema.safeParse(await apiPost<unknown>({ path: '/get-me' }));
+    const e164 = parsed.success ? parsed.data.user.phone : null;
+    if (!e164 || !e164.startsWith('+224')) return null;
+    const local = normalizeGnPhone(e164);
+    return isValidGnPhone(local) ? local : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
