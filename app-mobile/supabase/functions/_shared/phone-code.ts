@@ -181,8 +181,8 @@ export async function sendCodeByPrelude(
   const senderId = Deno.env.get('PRELUDE_SENDER_ID');
   if (senderId) options.sender_id = senderId;
 
-  try {
-    const r = await fetch('https://api.prelude.dev/v2/verification', {
+  const send = (opts: Record<string, unknown>) =>
+    fetch('https://api.prelude.dev/v2/verification', {
       method: 'POST',
       headers: {
         authorization: `Bearer ${apiKey}`,
@@ -190,11 +190,26 @@ export async function sendCodeByPrelude(
       },
       body: JSON.stringify({
         target: { type: 'phone_number', value: to },
-        options,
+        options: opts,
         metadata: { correlation_id: kind },
       }),
     });
-    const raw = await r.text();
+
+  try {
+    let r = await send(options);
+    let raw = await r.text();
+    // FILET (2026-12-28) : PRELUDE_CHANNELS="sms,voice" a été posé pour qu'un
+    // SMS non livré (Orange Guinée, 26-27/12) bascule sur un APPEL qui dicte le
+    // code. Si Prelude refuse un jour cette liste (canal indisponible pour un
+    // pays, valeur mal orthographiée…), on renvoie UNE fois sans liste —
+    // exactement le comportement d'avant — plutôt que de casser toutes les
+    // connexions par téléphone.
+    if (!r.ok && r.status >= 400 && r.status < 500 && Array.isArray(options.channels)) {
+      console.error(`[phone-code] prelude a refusé channels=${JSON.stringify(options.channels)} (${r.status}): ${raw.slice(0, 300)} — nouvel essai sans liste`);
+      const { channels: _dropped, ...rest } = options;
+      r = await send(rest);
+      raw = await r.text();
+    }
     if (!r.ok) {
       // Prelude puts the actionable reason in the body (unsupported country,
       // sender_id not approved, custom_code not enabled on the account…).
