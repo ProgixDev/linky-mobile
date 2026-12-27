@@ -880,3 +880,6 @@ verify_jwt = false
 
 [functions.cron-relay-watch]
 verify_jwt = false
+
+[functions.ops-prelude-history]
+verify_jwt = false
