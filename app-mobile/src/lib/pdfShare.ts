@@ -22,6 +22,38 @@ type SharingLike = {
 const NATIVE_PRESENT =
   !!requireOptionalNativeModule('ExpoPrint') && !!requireOptionalNativeModule('ExpoSharing');
 
+// expo-file-system fait partie d'Expo lui-meme (lie dans tous les binaires) ;
+// meme prudence que plus haut : registre d'abord, paquet ensuite.
+const FS_PRESENT = !!requireOptionalNativeModule('FileSystem');
+
+type FsFile = { uri: string; exists: boolean; delete: () => void; copy: (dest: FsFile) => void };
+type FsLike = {
+  File: new (...parts: unknown[]) => FsFile;
+  Paths: { cache: unknown };
+};
+
+/**
+ * Donne au PDF un NOM lisible avant le partage (client 2026-12-27 : le fichier
+ * arrivait dans WhatsApp sous « 5fdf27d1-3b72-….pdf », il voulait le numero de
+ * commande). expo-print n'a pas d'option de nom : on copie le fichier dans le
+ * cache sous le bon nom. Au moindre souci, on partage l'original — un nom
+ * illisible vaut mieux qu'un document qui ne part pas.
+ */
+function withFileName(uri: string, fileName: string | undefined): string {
+  if (!fileName || !FS_PRESENT) return uri;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('expo-file-system') as FsLike;
+    const safe = fileName.replace(/[^A-Za-z0-9._ -]/g, '-');
+    const dest = new fs.File(fs.Paths.cache, safe.endsWith('.pdf') ? safe : `${safe}.pdf`);
+    if (dest.exists) dest.delete();
+    new fs.File(uri).copy(dest);
+    return dest.uri;
+  } catch {
+    return uri;
+  }
+}
+
 let nativeCache: { print: PrintLike; sharing: SharingLike } | null | undefined;
 
 function loadNative(): { print: PrintLike; sharing: SharingLike } | null {
@@ -59,7 +91,7 @@ export function pdfAvailable(): boolean {
  */
 export async function shareHtmlAsPdf(
   html: string,
-  opts: { dialogTitle: string; failMessage: string },
+  opts: { dialogTitle: string; failMessage: string; fileName?: string },
 ): Promise<string | null> {
   const native = loadNative();
   if (!native) return 'Mets à jour l’application pour télécharger ce document.';
@@ -69,7 +101,7 @@ export async function shareHtmlAsPdf(
     if (!(await native.sharing.isAvailableAsync())) {
       return 'Le partage n’est pas disponible sur cet appareil.';
     }
-    await native.sharing.shareAsync(uri, {
+    await native.sharing.shareAsync(withFileName(uri, opts.fileName), {
       mimeType: 'application/pdf',
       dialogTitle: opts.dialogTitle,
       UTI: 'com.adobe.pdf',

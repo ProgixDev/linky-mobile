@@ -197,5 +197,6 @@ export async function shareContractPdf(b: Booking): Promise<string | null> {
   return shareHtmlAsPdf(contractHtml(b), {
     dialogTitle: 'Contrat Linky',
     failMessage: 'Impossible de générer le contrat.',
+    fileName: `Contrat-Linky-${b.id.slice(0, 8)}.pdf`,
   });
 }

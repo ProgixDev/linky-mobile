@@ -145,5 +145,6 @@ export async function shareOrderInvoicePdf(
   return shareHtmlAsPdf(orderInvoiceHtml(o, parties), {
     dialogTitle: 'Facture Linky',
     failMessage: 'Impossible de générer la facture.',
+    fileName: `Commande-${o.reference}.pdf`,
   });
 }
