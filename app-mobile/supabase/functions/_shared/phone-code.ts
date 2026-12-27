@@ -25,7 +25,17 @@
 // only working channel — that is its call to make, not ours, and unrelated to
 // the rail removed here.
 //
+// ORANGE GUINÉE EN DIRECT (2026-12-28). Les SMS Prelude vers Orange Guinée
+// (611-01) sont devenus « undeliverable » le 26/12 (2 routes essayées, aucun
+// blocage anti-fraude — diagnostic ops-prelude-history), et Dépose n'accepte
+// plus que la connexion par téléphone. L'API SMS d'Orange elle-même (Orange
+// Developer « SMS Guinea Conakry », vers TOUT opérateur guinéen) passe donc
+// EN PREMIER pour les numéros +224 ; au moindre échec on retombe sur Prelude,
+// donc jamais pire qu'avant. Le code est le NÔTRE (HMAC en base), comme Twilio.
+//
 // Every rail has its own kill switch — flip one from the dashboard, no redeploy:
+//   LINKY_ORANGE_SMS_ENABLED=0         → skip Orange Guinée (inerte sans
+//                                        LINKY_ORANGE_SMS_CLIENT_ID / _SECRET)
 //   LINKY_PRELUDE_DELIVERY_ENABLED=0   → skip Prelude
 //   LINKY_SMS_DELIVERY_ENABLED=0       → skip Twilio SMS  (currently 0)
 import { throwApi } from './errors.ts';
@@ -89,6 +99,92 @@ async function postToTwilio(sid: string, token: string, params: URLSearchParams)
     // send silently stops working (30008 = carrier reject, 63016 = no approved
     // template, 63007 = bad sender). Never log the code itself.
     throw new Error(`twilio ${r.status}: ${detail.slice(0, 500)}`);
+  }
+}
+
+// ── ORANGE SMS API (Guinée) ─────────────────────────────────────────────────
+// Doc : developer.orange.com/apis/sms-gn + /apis/sms/getting-started.
+//   jeton  : POST https://api.orange.com/oauth/v3/token (Basic id:secret,
+//            grant_type=client_credentials) → access_token, 3600 s ;
+//   envoi  : POST https://api.orange.com/smsmessaging/v1/outbound/{tel:+2240000
+//            encodé}/requests → 201 ; corps outboundSMSMessageRequest.
+// senderName seulement s'il a été APPROUVÉ par Orange (sinon 400) :
+// LINKY_ORANGE_SMS_SENDER_NAME n'est posé qu'après leur e-mail de confirmation.
+const ORANGE_TOKEN_URL = 'https://api.orange.com/oauth/v3/token';
+let orangeToken: { value: string; exp: number } | null = null;
+
+async function orangeFetch(url: string, init: RequestInit): Promise<Response> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10_000);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function orangeAccessToken(id: string, secret: string, fresh = false): Promise<string> {
+  if (!fresh && orangeToken && orangeToken.exp > Date.now() + 60_000) return orangeToken.value;
+  const r = await orangeFetch(ORANGE_TOKEN_URL, {
+    method: 'POST',
+    headers: {
+      authorization: 'Basic ' + btoa(`${id}:${secret}`),
+      'content-type': 'application/x-www-form-urlencoded',
+      accept: 'application/json',
+    },
+    body: 'grant_type=client_credentials',
+  });
+  const raw = await r.text();
+  if (!r.ok) throw new Error(`orange token ${r.status}: ${raw.slice(0, 300)}`);
+  const j = JSON.parse(raw) as { access_token?: string; expires_in?: string | number };
+  if (!j.access_token) throw new Error('orange token: access_token absent');
+  const ttl = Number(j.expires_in) || 3600;
+  orangeToken = { value: j.access_token, exp: Date.now() + ttl * 1000 };
+  return orangeToken.value;
+}
+
+/** SMS par l'API d'Orange Guinée, pour les numéros +224 seulement. false =
+ *  route éteinte, non configurée ou en échec : l'appelant passe à Prelude. */
+export async function sendCodeByOrangeGn(to: string, code: string, kind: CodeKind = 'signin'): Promise<boolean> {
+  if (!/^\+224\d{8,9}$/.test(to)) return false;
+  const id = Deno.env.get('LINKY_ORANGE_SMS_CLIENT_ID');
+  const secret = Deno.env.get('LINKY_ORANGE_SMS_CLIENT_SECRET');
+  if (!id || !secret) return false;
+  if (Deno.env.get('LINKY_ORANGE_SMS_ENABLED') === '0') return false;
+
+  const sender = Deno.env.get('LINKY_ORANGE_SMS_SENDER') || 'tel:+2240000';
+  const senderName = Deno.env.get('LINKY_ORANGE_SMS_SENDER_NAME');
+  const url = `https://api.orange.com/smsmessaging/v1/outbound/${encodeURIComponent(sender)}/requests`;
+  const body = JSON.stringify({
+    outboundSMSMessageRequest: {
+      address: `tel:${to}`,
+      senderAddress: sender,
+      ...(senderName ? { senderName } : {}),
+      outboundSMSTextMessage: { message: messageFor(kind, code) },
+    },
+  });
+
+  try {
+    for (let essai = 0; essai < 2; essai++) {
+      const token = await orangeAccessToken(id, secret, essai > 0);
+      const r = await orangeFetch(url, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json' },
+        body,
+      });
+      if (r.status === 201) return true;
+      const raw = await r.text().catch(() => '');
+      // Jeton expiré entre-temps (401, code 42) : un seul nouvel essai.
+      if (r.status === 401 && essai === 0) continue;
+      // Jamais le code dans le journal : seulement le statut et la raison
+      // d'Orange (« Not enough credit », senderName non approuvé…).
+      console.error('[phone-code] orange sms refused:', r.status, raw.slice(0, 300));
+      return false;
+    }
+    return false;
+  } catch (e) {
+    console.error('[phone-code] orange sms failed:', (e as Error).message);
+    return false;
   }
 }
 
@@ -245,6 +341,8 @@ export async function sendCodeToPhone(
   code: string,
   kind: CodeKind = 'signin',
 ): Promise<PhoneSendResult | null> {
+  // Guinée : l'opérateur en direct d'abord (voir l'en-tête), notre code.
+  if (await sendCodeByOrangeGn(to, code, kind)) return { delivery: 'sms', verifier: 'local' };
   const viaPrelude = await sendCodeByPrelude(to, code, kind);
   if (viaPrelude) return viaPrelude;
   // Twilio SMS always carries OUR code, so it always verifies locally.
