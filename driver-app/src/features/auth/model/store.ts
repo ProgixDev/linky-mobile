@@ -55,6 +55,9 @@ type AuthState = {
   /** Le numero en E.164 auquel le code a ete envoye (pour le renvoi). */
   pendingPhone: string | null;
   devCode: string | null;
+  /** Par ou le code est parti, quand le serveur le dit (2026-12-27 : un code
+   *  routé sur WhatsApp passait pour « pas reçu » faute de le savoir). */
+  delivery: 'sms' | 'whatsapp' | null;
 
   /** Boot: validate the stored refresh token and rehydrate the session. */
   init: () => Promise<void>;
@@ -89,6 +92,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   otpId: null,
   pendingPhone: null,
   devCode: null,
+  delivery: null,
 
   // Démarrage SANS réseau (2026-12-26, client : « il faut à chaque fois que je
   // me connecte avec le code OTP »). Avant, chaque ouverture faisait tourner le
@@ -123,6 +127,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       otpId: result.otpId,
       pendingPhone: parsed.data,
       devCode: result.devCode ?? null,
+      delivery: result.delivery ?? null,
       error: null,
     });
     return { ok: true };
@@ -199,7 +204,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     return get().requestCode(pendingPhone);
   },
 
-  resetOtp: () => set({ otpId: null, pendingPhone: null, devCode: null, error: null }),
+  resetOtp: () =>
+    set({ otpId: null, pendingPhone: null, devCode: null, delivery: null, error: null }),
 
   signOut: async () => {
     // Stop pushes to this device FIRST — the unregister call is authed, so it must

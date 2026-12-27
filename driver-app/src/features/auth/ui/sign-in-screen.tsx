@@ -22,6 +22,14 @@ const RESEND_COOLDOWN_SEC = 60; // backend allows 3 requests/min — 60s keeps u
  * rate limit, and — in stub/dev mode — the echoed `devCode` so QA can proceed
  * without an inbox. The OTP request/verify LOGIC is untouched; only the look +
  * copy changed. Feature-prefixed testIDs.
+ *
+ * TÉLÉPHONE UNIQUEMENT depuis le 2026-12-27 (client : « le mode de connexion
+ * doit être uniquement via le numéro de téléphone. Cela permettra d'utiliser
+ * celui-ci pour les retraits et les appels avec les clients »). Le chemin
+ * e-mail + mot de passe n'a plus d'entrée ici ; le relecteur Play passe par le
+ * compte de revue TÉLÉPHONE (LINKY_REVIEW_TARGET / LINKY_REVIEW_CODE côté
+ * serveur : code fixe, aucun SMS). signInWithPassword reste dans le magasin,
+ * sans bouton qui y mène.
  */
 export function SignInScreen() {
   const status = useAuthStore((s) => s.status);
@@ -29,23 +37,18 @@ export function SignInScreen() {
   const otpId = useAuthStore((s) => s.otpId);
   const pendingPhone = useAuthStore((s) => s.pendingPhone);
   const devCode = useAuthStore((s) => s.devCode);
+  const delivery = useAuthStore((s) => s.delivery);
   const requestCode = useAuthStore((s) => s.requestCode);
   const verifyCode = useAuthStore((s) => s.verifyCode);
   const resendCode = useAuthStore((s) => s.resendCode);
   const resetOtp = useAuthStore((s) => s.resetOtp);
-  const signInWithPassword = useAuthStore((s) => s.signInWithPassword);
 
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  // Le chemin e-mail est un ETAT, pas une deduction : `otpId` ne distingue que
-  // numero/code, il ne peut pas porter un troisieme cas.
-  const [parMotDePasse, setParMotDePasse] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [resendIn, setResendIn] = useState(0);
 
-  const step = parMotDePasse ? 'password' : otpId ? 'code' : 'phone';
+  const step = otpId ? 'code' : 'phone';
 
   // Resend cooldown countdown (1s tick) — gates the resend button after a send.
   useEffect(() => {
@@ -88,12 +91,6 @@ export function SignInScreen() {
     }
   };
 
-  const onSignInWithPassword = async () => {
-    setSubmitting(true);
-    await signInWithPassword(email, password);
-    setSubmitting(false);
-  };
-
   const onChangePhone = () => {
     setCode('');
     setResendIn(0);
@@ -119,57 +116,17 @@ export function SignInScreen() {
           <View className="gap-1">
             <AppText variant="title">{step === 'code' ? 'Vérification' : 'Connexion'}</AppText>
             <AppText variant="caption">
-              {step === 'password'
-                ? 'Entre l’adresse e-mail et le mot de passe de ton compte Linky.'
-                : step === 'phone'
-                  ? 'On t’envoie un code à 6 chiffres par SMS ou WhatsApp pour te connecter.'
-                  : `Code envoyé au ${pendingPhone ?? 'ton numéro'}.`}
+              {step === 'phone'
+                ? 'On t’envoie un code à 6 chiffres par SMS ou WhatsApp pour te connecter.'
+                : delivery === 'whatsapp'
+                  ? `Code envoyé par WhatsApp au ${pendingPhone ?? 'ton numéro'}. Ouvre WhatsApp sur ce numéro-là.`
+                  : delivery === 'sms'
+                    ? `Code envoyé par SMS au ${pendingPhone ?? 'ton numéro'}.`
+                    : `Code envoyé au ${pendingPhone ?? 'ton numéro'}.`}
             </AppText>
           </View>
 
-          {step === 'password' ? (
-            <>
-              <TextField
-                testID="auth-email"
-                className="flex-none"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="ton@email.com"
-                autoCapitalize="none"
-                autoComplete="email"
-                keyboardType="email-address"
-                textContentType="emailAddress"
-                editable={!submitting}
-              />
-              <TextField
-                testID="auth-password"
-                className="flex-none"
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Mot de passe"
-                autoCapitalize="none"
-                autoComplete="current-password"
-                textContentType="password"
-                secureTextEntry
-                editable={!submitting}
-                onSubmitEditing={() => void onSignInWithPassword()}
-              />
-              <Button
-                testID="auth-password-submit"
-                label="Se connecter"
-                loading={submitting}
-                disabled={email.trim().length === 0 || password.length === 0}
-                onPress={() => void onSignInWithPassword()}
-              />
-              <Button
-                testID="auth-use-phone"
-                variant="ghost"
-                label="Utiliser mon numéro"
-                disabled={submitting}
-                onPress={() => setParMotDePasse(false)}
-              />
-            </>
-          ) : step === 'phone' ? (
+          {step === 'phone' ? (
             <>
               <TextField
                 testID="auth-phone"
@@ -193,15 +150,6 @@ export function SignInScreen() {
                 loading={submitting}
                 disabled={phone.trim().length === 0}
                 onPress={() => void onSendCode()}
-              />
-              {/* Le chemin sans telephone. Discret — le flux normal d'un livreur
-                  reste le numero — mais toujours atteignable. */}
-              <Button
-                testID="auth-use-password"
-                variant="ghost"
-                label="Se connecter avec un e-mail"
-                disabled={submitting}
-                onPress={() => setParMotDePasse(true)}
               />
             </>
           ) : (

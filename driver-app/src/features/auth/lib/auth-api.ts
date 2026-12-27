@@ -24,7 +24,7 @@ import {
  */
 
 export type OtpRequestResult =
-  | { ok: true; otpId: string; devCode?: string }
+  | { ok: true; otpId: string; devCode?: string; delivery?: 'sms' | 'whatsapp' }
   | { ok: false; kind: OtpErrorKind; message: string };
 
 export type OtpVerifyResult =
@@ -109,7 +109,13 @@ export async function requestOtp({ phone }: { phone: string }): Promise<OtpReque
     });
     const parsed = OtpRequestResponseSchema.safeParse(data);
     if (!parsed.success) return { ok: false, kind: 'error', message: FALLBACK.error };
-    return { ok: true, otpId: parsed.data.otp_id, devCode: parsed.data.dev_code };
+    const d = parsed.data.delivery;
+    return {
+      ok: true,
+      otpId: parsed.data.otp_id,
+      devCode: parsed.data.dev_code,
+      delivery: d === 'sms' || d === 'whatsapp' ? d : undefined,
+    };
   } catch (e) {
     return { ok: false, ...mapError(e) };
   }

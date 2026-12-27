@@ -41,6 +41,9 @@ export const OtpCodeSchema = z
 export const OtpRequestResponseSchema = z.object({
   otp_id: z.string().min(1),
   dev_code: z.string().optional(),
+  // Le canal REELLEMENT utilise (Prelude choisit seul : SMS ou WhatsApp).
+  // Une valeur inconnue est ignoree plutot que de faire echouer la demande.
+  delivery: z.enum(['sms', 'whatsapp', 'email', 'review']).optional().catch(undefined),
 });
 export type OtpRequestResponse = z.infer<typeof OtpRequestResponseSchema>;
 

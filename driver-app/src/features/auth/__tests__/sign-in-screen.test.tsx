@@ -37,6 +37,7 @@ beforeEach(() => {
     otpId: null,
     pendingPhone: null,
     devCode: null,
+    delivery: null,
   });
 });
 
@@ -59,6 +60,40 @@ describe('SignInScreen — OTP flow', () => {
     expect(screen.getByTestId('auth-dev-code')).toHaveTextContent('Code (dev) : 123456');
     // Resend is gated by the cooldown right after a send.
     expect(screen.getByTestId('auth-resend')).toHaveTextContent(/Renvoyer dans \d+s/);
+  });
+
+  // Régression 2026-12-27 : un code routé par Prelude sur WhatsApp passait pour
+  // « pas reçu » — l'écran disait seulement « Code envoyé au … ».
+  it('says the code went by WhatsApp when the server says so', async () => {
+    mockRequestOtp.mockResolvedValue({ ok: true, otpId: 'otp-1', delivery: 'whatsapp' });
+    render(<SignInScreen />);
+
+    fireEvent.changeText(screen.getByTestId('auth-phone'), '622551288');
+    fireEvent.press(screen.getByTestId('auth-request-code'));
+
+    expect(await screen.findByText(/Code envoyé par WhatsApp au \+224622551288/)).toBeTruthy();
+  });
+
+  it('says SMS when the code went by SMS', async () => {
+    mockRequestOtp.mockResolvedValue({ ok: true, otpId: 'otp-1', delivery: 'sms' });
+    render(<SignInScreen />);
+
+    fireEvent.changeText(screen.getByTestId('auth-phone'), '622551288');
+    fireEvent.press(screen.getByTestId('auth-request-code'));
+
+    expect(await screen.findByText(/Code envoyé par SMS au \+224622551288/)).toBeTruthy();
+  });
+
+  // Client 2026-12-27 : connexion par TÉLÉPHONE uniquement — aucun chemin e-mail.
+  it('offers no e-mail / password sign-in, on either step', async () => {
+    render(<SignInScreen />);
+    expect(screen.queryByTestId('auth-use-password')).toBeNull();
+    expect(screen.queryByText(/e-mail/i)).toBeNull();
+
+    useAuthStore.setState({ otpId: 'otp-1', pendingPhone: '+224622551288' });
+    expect(await screen.findByTestId('auth-code')).toBeTruthy();
+    expect(screen.queryByTestId('auth-code-use-password')).toBeNull();
+    expect(screen.queryByTestId('auth-password')).toBeNull();
   });
 
   it('valid code → verify → authenticated', async () => {

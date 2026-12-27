@@ -47,6 +47,19 @@ describe('requestOtp', () => {
     expect(result).toEqual({ ok: true, otpId: 'otp-2', devCode: undefined });
   });
 
+  it('passes through the channel the server used (sms / whatsapp) and ignores the rest', async () => {
+    mockApiPost.mockResolvedValueOnce({ otp_id: 'o1', delivery: 'whatsapp' });
+    expect(await requestOtp({ phone: '+224622551288' })).toMatchObject({
+      ok: true,
+      delivery: 'whatsapp',
+    });
+
+    mockApiPost.mockResolvedValueOnce({ otp_id: 'o2', delivery: 'carrier-pigeon' });
+    const r = await requestOtp({ phone: '+224622551288' });
+    expect(r).toMatchObject({ ok: true, otpId: 'o2' });
+    expect((r as { delivery?: string }).delivery).toBeUndefined();
+  });
+
   it('maps a rate-limit to the typed kind with the server message', async () => {
     mockApiPost.mockRejectedValue(apiErr(429, 'OTP_RATE_LIMITED', 'Trop de demandes.'));
 

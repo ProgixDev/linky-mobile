@@ -320,6 +320,18 @@ celui à donner, un relecteur hors Guinée ne recevra jamais le SMS.
 - dans les instructions, écrire noir sur blanc que le code arrive **par e-mail**
   et où le lire.
 
+### ⚠ Dépose — connexion par TÉLÉPHONE UNIQUEMENT depuis le 2026-12-27
+
+Le client a demandé de retirer la connexion e-mail + mot de passe de Dépose
+(« le numéro sert aux retraits et aux appels avec les clients ») : OTA du
+2026-12-27. **Le compte `support@linkygroup.com` ci-dessous ne permet donc plus
+d'entrer dans Dépose.** Avant la prochaine soumission d'une version Dépose, le
+formulaire « Accès à l'application » doit donner le **compte de revue
+téléphone** : numéro = secret Supabase `LINKY_REVIEW_TARGET`, code fixe =
+`LINKY_REVIEW_CODE` (aucun SMS ne part, `otp-request` répond `delivery: 'review'`).
+Vérifier que ce numéro est bien celui d'un livreur **approuvé** avec une course
+assignée, sinon le relecteur voit une liste vide.
+
 ### Dépose — un blocage réel, pas une formalité
 
 `livreur_applications.status` vaut `'pending'` par défaut, et seul un admin
