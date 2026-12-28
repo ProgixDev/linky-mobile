@@ -141,6 +141,88 @@ async function sendEmail(subject: string, html: string): Promise<boolean> {
 }
 
 
+// ── 3. CODES DE CONNEXION EN RAFALE ─────────────────────────────────────────
+// Client 2026-12-28 : « si quelqu'un envoie beaucoup de demandes, envoie une
+// alerte ». Le cas d'Abdoul (10 codes en 2 jours, aucun reçu, puis Prelude qui
+// bloque le numéro) n'a été connu que par sa plainte. Un numéro qui demande au
+// moins OTP_BURST codes en OTP_WINDOW_H heures sans JAMAIS se connecter, c'est
+// soit un livreur bloqué (SMS non livré), soit un abus (pompage de SMS).
+const OTP_WATCH = 'otp_burst';
+const OTP_BURST = 4;
+const OTP_WINDOW_H = 2;
+
+interface OtpBurst {
+  target: string;
+  n: number;
+  first: string;
+  last: string;
+  who: string | null;
+}
+
+/** null si la lecture échoue : on ne conclut rien d'une erreur. */
+async function otpBursts(sb: ReturnType<typeof serviceClient>): Promise<OtpBurst[] | null> {
+  const since = new Date(Date.now() - OTP_WINDOW_H * 3_600_000).toISOString();
+  const { data, error } = await sb
+    .from('otp_codes')
+    .select('target, created_at, consumed_at')
+    .eq('channel', 'phone')
+    .gt('created_at', since)
+    .limit(1000);
+  if (error) {
+    console.error('[cron-relay-watch] otp_codes:', error);
+    return null;
+  }
+  const by = new Map<string, { n: number; used: boolean; first: string; last: string }>();
+  for (const r of (data ?? []) as { target: string; created_at: string; consumed_at: string | null }[]) {
+    const g = by.get(r.target) ?? { n: 0, used: false, first: r.created_at, last: r.created_at };
+    g.n++;
+    g.used ||= !!r.consumed_at;
+    if (r.created_at < g.first) g.first = r.created_at;
+    if (r.created_at > g.last) g.last = r.created_at;
+    by.set(r.target, g);
+  }
+  const out: OtpBurst[] = [];
+  for (const [target, g] of by) {
+    if (g.n < OTP_BURST || g.used) continue;
+    // À qui appartient ce numéro ? Un compte connu = sans doute bloqué ; un
+    // inconnu qui insiste = peut-être un abus.
+    const { data: ph } = await sb.from('phones').select('user_id').eq('e164', target).limit(1).maybeSingle();
+    let who: string | null = null;
+    if (ph?.user_id) {
+      const { data: u } = await sb.from('users').select('display_name, roles').eq('id', ph.user_id).maybeSingle();
+      const roles = Array.isArray(u?.roles) ? (u!.roles as string[]).join(', ') : '';
+      who = `${(u?.display_name as string | null) ?? 'compte sans nom'}${roles ? ` (${roles})` : ''}`;
+    }
+    out.push({ target, n: g.n, first: g.first, last: g.last, who });
+  }
+  return out;
+}
+
+function maskPhone(e164: string): string {
+  return e164.length > 7 ? `${e164.slice(0, 7)}…${e164.slice(-2)}` : '…';
+}
+
+function otpEmail(v: Verdict, rows: OtpBurst[]): { subject: string; html: string } {
+  if (v.alert === 'recovered') {
+    return {
+      subject: 'Linky — plus de rafale de codes de connexion',
+      html: '<p>Plus aucun numéro ne demande de codes en boucle sans se connecter.</p>',
+    };
+  }
+  const lines = rows.slice(0, 10).map((r) =>
+    `<li><strong>${escapeHtml(maskPhone(r.target))}</strong> — ${r.n} codes entre ${escapeHtml(fmtUtc(r.first))} et ${escapeHtml(fmtUtc(r.last))}, aucune connexion — ${escapeHtml(r.who ?? 'numéro inconnu (aucun compte)')}</li>`,
+  ).join('');
+  const prefix = v.alert === 'still_down' ? 'TOUJOURS — ' : '';
+  return {
+    subject: `${prefix}Linky — ${rows.length} numéro(s) demandent des codes en boucle`,
+    html: `<p><strong>Ces numéros ont demandé au moins ${OTP_BURST} codes en ${OTP_WINDOW_H} h sans réussir à se connecter :</strong></p>
+      <ul>${lines}</ul>
+      <p><strong>Compte connu</strong> (livreur, client) : le code n'arrive sans doute pas. Regarder le tableau de bord Prelude (Logs) ; si le numéro est bloqué pour « repeated_attempts », l'ajouter à la liste blanche (Verify → Configure → Numbers) et lui demander de n'essayer qu'une fois.</p>
+      <p><strong>Numéro inconnu</strong> qui insiste : possible abus (pompage de SMS) — le laisser bloqué.</p>
+      <p style="color:#666">Rappel toutes les 3 h tant que ça dure, et un e-mail quand c'est fini.</p>`,
+  };
+}
+
 const WITHDRAWALS_WATCH = 'withdrawals_waiting';
 const WAIT_MINUTES = 60;
 
@@ -270,6 +352,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     )
     : null;
 
+  // ── 3. CODES EN RAFALE (client 2026-12-28) ─────────────────────────────
+  const bursts = await otpBursts(sb);
+  const ob = bursts
+    ? await record(
+      sb,
+      OTP_WATCH,
+      bursts.length === 0,
+      bursts.length ? `${bursts.length} numéro(s) en rafale` : null,
+      (v) => otpEmail(v, bursts),
+    )
+    : null;
+
   return json(200, {
     ok,
     relay: health,
@@ -278,5 +372,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     fail_count: relay?.fail_count ?? null,
     withdrawals_waiting: waiting?.length ?? null,
     withdrawals_alert: wd?.alert ?? null,
+    otp_bursts: bursts?.length ?? null,
+    otp_alert: ob?.alert ?? null,
   });
 });

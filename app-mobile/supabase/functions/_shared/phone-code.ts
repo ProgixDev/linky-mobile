@@ -38,7 +38,7 @@
 //                                        LINKY_ORANGE_SMS_CLIENT_ID / _SECRET)
 //   LINKY_PRELUDE_DELIVERY_ENABLED=0   → skip Prelude
 //   LINKY_SMS_DELIVERY_ENABLED=0       → skip Twilio SMS  (currently 0)
-import { throwApi } from './errors.ts';
+import { isApiError, throwApi } from './errors.ts';
 import { hmacHex, timingSafeEqual } from './hmac.ts';
 
 /** Which rail actually carried the code. Prelude can route through non-SMS
@@ -300,7 +300,7 @@ export async function sendCodeByPrelude(
     // pays, valeur mal orthographiée…), on renvoie UNE fois sans liste —
     // exactement le comportement d'avant — plutôt que de casser toutes les
     // connexions par téléphone.
-    if (!r.ok && r.status >= 400 && r.status < 500 && Array.isArray(options.channels)) {
+    if (!r.ok && r.status >= 400 && r.status < 500 && r.status !== 429 && Array.isArray(options.channels)) {
       console.error(`[phone-code] prelude a refusé channels=${JSON.stringify(options.channels)} (${r.status}): ${raw.slice(0, 300)} — nouvel essai sans liste`);
       const { channels: _dropped, ...rest } = options;
       r = await send(rest);
@@ -316,6 +316,13 @@ export async function sendCodeByPrelude(
     // shadow variant is a dry-run: the rule fired but the message DID go out.
     if (body.status === 'blocked') {
       console.error(`[phone-code] prelude blocked the send: reason=${body.reason ?? '?'}`);
+      // Trop de demandes pour ce numéro (Prelude : « repeated_attempts »,
+      // 2026-12-27). « Envoi impossible » poussait à réessayer — et chaque
+      // essai prolonge le blocage. On dit quoi faire.
+      if (/repeat|rate|limit|too_many/i.test(String(body.reason ?? ''))) {
+        throwApi('OTP_RATE_LIMITED', 429,
+          'Trop de demandes de code pour ce numéro. Patiente une heure, puis réessaie une seule fois.');
+      }
       throwApi('OTP_DELIVERY_FAILED', 502, "Envoi du code impossible pour ce numéro.");
     }
     return {
@@ -323,6 +330,11 @@ export async function sendCodeByPrelude(
       verifier: useCustomCode ? 'local' : 'prelude',
     };
   } catch (e) {
+    // Les refus DESTINÉS À L'UTILISATEUR (« blocked » ci-dessus) remontent tels
+    // quels. Avant le 2026-12-28 ce catch les avalait aussi : le message précis
+    // n'arrivait jamais, on retombait sur Twilio puis sur un « envoi impossible »
+    // générique.
+    if (isApiError(e)) throw e;
     // Do NOT fail the request here: Prelude being down must fall through to the
     // Twilio rails below rather than strand the user. Only a hard 'blocked'
     // (above) stops the chain, because retrying that elsewhere is pointless.
