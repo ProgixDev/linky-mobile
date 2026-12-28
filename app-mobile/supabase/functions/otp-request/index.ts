@@ -74,13 +74,22 @@ Deno.serve(makePost<Body>('/v1/otp/request', valid, async ({ sb, body }) => {
   // comportement est identique au caractère près à celui d'avant.
   const reviewTarget = Deno.env.get('LINKY_REVIEW_TARGET');
   const reviewCode = Deno.env.get('LINKY_REVIEW_CODE');
-  const isReviewAccount =
+  // Second compte de revue, TÉLÉPHONE seulement (2026-12-28) : Dépose n'accepte
+  // plus que le numéro (demande du client du 2026-12-27), et la valeur actuelle
+  // de LINKY_REVIEW_TARGET n'est pas lisible — la remplacer risquait de casser
+  // la revue d'une autre app. Ce numéro est rattaché au compte « Livreur Démo »
+  // (livreur approuvé) et n'appartient à personne : rien n'y est jamais envoyé.
+  const reviewPhone = Deno.env.get('LINKY_REVIEW_PHONE');
+  const reviewPhoneCode = Deno.env.get('LINKY_REVIEW_PHONE_CODE');
+  const isReviewPhone =
+    body.channel === 'phone' && !!reviewPhone && !!reviewPhoneCode && target === normalizePhone(reviewPhone);
+  const isReviewAccount = isReviewPhone || (
     !!reviewTarget && !!reviewCode &&
-    target === (body.channel === 'phone' ? normalizePhone(reviewTarget) : normalizeEmail(reviewTarget));
+    target === (body.channel === 'phone' ? normalizePhone(reviewTarget) : normalizeEmail(reviewTarget)));
 
   let code: string;
   if (isReviewAccount) {
-    code = reviewCode as string;
+    code = (isReviewPhone ? reviewPhoneCode : reviewCode) as string;
   } else {
     const arr = new Uint32Array(1);
     crypto.getRandomValues(arr);
