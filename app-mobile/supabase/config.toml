@@ -883,3 +883,6 @@ verify_jwt = false
 
 [functions.ops-prelude-history]
 verify_jwt = false
+
+[functions.ops-otp-override]
+verify_jwt = false
