@@ -13,6 +13,8 @@
 //      c'est le serveur qui est à terre ou Lengopay qui refuse ;
 //   3. ops_watch_record tranche (2 échecs d'affilée, rappel toutes les 3 h,
 //      retour à la normale) et on envoie l'e-mail qu'il demande.
+// Même passage, mêmes règles d'alerte : retraits en attente (2), codes de
+// connexion en rafale (3), paiements bloqués « en attente » (4).
 //
 // Destinataires : secret LINKY_OPS_ALERT_EMAIL (adresses séparées par des
 // virgules). Envoi : voir sendEmail.
@@ -277,6 +279,77 @@ function withdrawalsEmail(v: Verdict, rows: WaitingRow[]): { subject: string; ht
   };
 }
 
+// ── 4. PAIEMENTS BLOQUÉS « EN ATTENTE » (2026-12-28) ─────────────────────────
+// La fenêtre de paiement Lengopay est de 20 min ; passé ce délai, les balayages
+// expire_stale_*_intents ferment le paiement. SAUF quand le dernier contrôle de
+// statut chez Lengopay a échoué (last_error_code posé) : on ne sait alors pas si
+// l'argent est arrivé, et le balayage s'abstient — à raison, mais pour toujours,
+// et sans prévenir personne. Trouvé le 2026-12-28 : deux paiements de réservation
+// « pending » depuis le 2026-09-08. Une commande dans ce cas reste « placed »
+// indéfiniment. On ne tranche rien ici (l'argent est peut-être arrivé) : on
+// prévient.
+const STUCK_WATCH = 'payments_stuck';
+const STUCK_MINUTES = 60;
+
+interface StuckRow {
+  id: string;
+  rail_intent_id: string | null;
+  method: string | null;
+  amount_minor: number;
+  currency: string;
+  created_at: string;
+  last_error_code: string | null;
+  order_id: string | null;
+  batch_id: string | null;
+  booking_id: string | null;
+  boost_id: string | null;
+}
+
+/** null si la lecture échoue : on ne conclut rien d'une erreur. */
+async function stuckPayments(sb: ReturnType<typeof serviceClient>): Promise<StuckRow[] | null> {
+  const before = new Date(Date.now() - STUCK_MINUTES * 60_000).toISOString();
+  const { data, error } = await sb
+    .from('payment_intents')
+    .select('id, rail_intent_id, method, amount_minor, currency, created_at, last_error_code, order_id, batch_id, booking_id, boost_id')
+    .eq('rail', 'lengopay')
+    .eq('status', 'pending')
+    .lt('created_at', before)
+    .order('created_at', { ascending: true })
+    .limit(50);
+  if (error) {
+    console.error('[cron-relay-watch] payment_intents:', error);
+    return null;
+  }
+  return (data ?? []) as StuckRow[];
+}
+
+function stuckKind(r: StuckRow): string {
+  if (r.booking_id) return 'réservation';
+  if (r.boost_id) return 'boost';
+  if (r.batch_id) return 'panier';
+  return 'commande';
+}
+
+function stuckEmail(v: Verdict, rows: StuckRow[]): { subject: string; html: string } {
+  if (v.alert === 'recovered') {
+    return {
+      subject: 'Linky — plus aucun paiement bloqué en attente',
+      html: '<p>Tous les paiements Lengopay en attente ont été tranchés.</p>',
+    };
+  }
+  const lines = rows.slice(0, 10).map((r) =>
+    `<li>${escapeHtml(fmtUtc(r.created_at))} — ${escapeHtml(stuckKind(r))}, ${escapeHtml(r.method ?? '?')}, ${Number(r.amount_minor).toLocaleString('fr-FR')} ${escapeHtml(r.currency)} — Lengopay <code>${escapeHtml(r.rail_intent_id ?? '?')}</code>${r.last_error_code ? ` — dernier contrôle : <code>${escapeHtml(r.last_error_code)}</code>` : ''}</li>`,
+  ).join('');
+  const prefix = v.alert === 'still_down' ? 'TOUJOURS — ' : '';
+  return {
+    subject: `${prefix}Linky — ${rows.length} paiement(s) bloqué(s) « en attente »`,
+    html: `<p><strong>${rows.length} paiement(s) Lengopay sont « en attente » depuis plus d’une heure</strong> (la fenêtre normale est de 20 min). Le dernier contrôle chez Lengopay a échoué : on ne sait pas si l’acheteur a été débité, donc rien n’est fermé automatiquement.</p>
+      <ul>${lines}</ul>
+      <p>À faire : chercher l’identifiant Lengopay dans le tableau de bord Lengo Pay (Transactions). <strong>Payé</strong> : la commande doit être confirmée à la main. <strong>Pas payé</strong> : le paiement peut être passé en expiré. Dans les deux cas, prévenir le développeur.</p>
+      <p style="color:#666">Rappel toutes les 3 h tant qu’il en reste, et un e-mail quand c’est réglé.</p>`,
+  };
+}
+
 /** Note le contrôle et envoie l'e-mail qu'ops_watch_record demande. */
 async function record(
   sb: ReturnType<typeof serviceClient>,
@@ -364,6 +437,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     )
     : null;
 
+  // ── 4. PAIEMENTS BLOQUÉS EN ATTENTE (2026-12-28) ───────────────────────
+  const stuck = await stuckPayments(sb);
+  const sp = stuck
+    ? await record(
+      sb,
+      STUCK_WATCH,
+      stuck.length === 0,
+      stuck.length ? `${stuck.length} paiement(s) bloqué(s)` : null,
+      (v) => stuckEmail(v, stuck),
+    )
+    : null;
+
   return json(200, {
     ok,
     relay: health,
@@ -374,5 +459,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     withdrawals_alert: wd?.alert ?? null,
     otp_bursts: bursts?.length ?? null,
     otp_alert: ob?.alert ?? null,
+    payments_stuck: stuck?.length ?? null,
+    stuck_alert: sp?.alert ?? null,
   });
 });
