@@ -34,7 +34,7 @@ const STATUS_LABEL: Record<string, string> = {
 // « Scanner la livraison » — que le serveur refusait ensuite.
 const CLOSED_NOTE: Partial<Record<string, { title: string; body: string }>> = {
   cancelled: {
-    title: 'Course annulée',
+    title: 'Commande annulée',
     body: 'La commande a été annulée. Ne récupère pas le colis — et s’il est déjà avec toi, rapporte-le à la boutique.',
   },
   delivered: {
@@ -323,7 +323,10 @@ export function DeliveryDetailScreen({ id }: { id: string }) {
             aurait encaissé moins que le dû (ni la commission ni la livraison).
             On montre le TOTAL à encaisser, ou que rien n'est à encaisser. Si le
             serveur ne le dit pas, on n'affiche AUCUN montant plutôt qu'un faux. */}
-        {detail.cashToCollectGnf != null ? (
+        {/* Course close (annulée, livrée, échouée) : plus rien à encaisser, donc
+            pas de montant à l'impératif (client 2026-12-28). */}
+        {detail.cashToCollectGnf != null &&
+        (detail.status === 'assigned' || detail.status === 'in_transit') ? (
           <Card className="gap-1" testID="delivery-detail-cash">
             {detail.cashToCollectGnf > 0 ? (
               <>

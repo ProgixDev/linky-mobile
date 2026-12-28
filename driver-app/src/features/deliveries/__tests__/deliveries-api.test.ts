@@ -92,6 +92,15 @@ describe('fetchDeliveries', () => {
     expect(result[0]?.createdAt).toBe(Date.parse('2026-06-22T10:00:00.000Z'));
   });
 
+  it('list: a failed delivery whose order was cancelled reads as cancelled', async () => {
+    mockApiPost.mockResolvedValue(
+      listEnvelope([
+        { ...wireListRow, status: 'failed', order: { ...wireListRow.order, status: 'cancelled' } },
+      ]),
+    );
+    expect((await fetchDeliveries())[0]?.status).toBe('cancelled');
+  });
+
   it('returns an empty list for the empty envelope (no error state on zero deliveries)', async () => {
     mockApiPost.mockResolvedValue({ deliveries: [], next_cursor: null });
 
@@ -169,6 +178,31 @@ describe('getDelivery', () => {
       order: { ...detailWire.order, totalGnf: 172500, paymentMethod: 'orange-money' },
     });
     expect((await getDelivery('d1')).cashToCollectGnf).toBe(0);
+  });
+
+  // Régression 2026-12-28 (LK-2026-10224) : commande annulée le 23/12, course
+  // « failed » depuis septembre → elle doit se lire « Annulée ».
+  it('a cancelled or refunded ORDER closes the delivery as cancelled', async () => {
+    mockApiPost.mockResolvedValueOnce({
+      ...detailWire,
+      status: 'failed',
+      order: { ...detailWire.order, status: 'cancelled' },
+    });
+    expect((await getDelivery('d1')).status).toBe('cancelled');
+    mockApiPost.mockResolvedValueOnce({
+      ...detailWire,
+      order: { ...detailWire.order, status: 'refunded' },
+    });
+    expect((await getDelivery('d1')).status).toBe('cancelled');
+  });
+
+  it('a DELIVERED delivery keeps its status even if the order was later refunded', async () => {
+    mockApiPost.mockResolvedValue({
+      ...detailWire,
+      status: 'delivered',
+      order: { ...detailWire.order, status: 'refunded' },
+    });
+    expect((await getDelivery('d1')).status).toBe('delivered');
   });
 
   it('unknown payment method (older server): no amount shown rather than a wrong one', async () => {

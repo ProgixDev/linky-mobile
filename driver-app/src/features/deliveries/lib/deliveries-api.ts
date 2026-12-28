@@ -16,6 +16,17 @@ import {
 // is DeliveryStatusSchema (no duplicate status list here).
 const statusOrUnassigned = DeliveryStatusSchema.catch('unassigned');
 
+// Une commande ANNULÉE ou REMBOURSÉE ferme sa course, quel que soit le statut de la
+// livraison elle-même (client 2026-12-28 : LK-2026-10224, annulée le 23/12, restait
+// « Échouée » avec « À encaisser 172 500 GNF »). Seule une course déjà LIVRÉE garde
+// son statut : le colis a bel et bien été remis.
+const ORDER_ENDED = new Set(['cancelled', 'refunded']);
+function effectiveStatus(deliveryStatus: string, orderStatus: string | undefined) {
+  const status = statusOrUnassigned.parse(deliveryStatus);
+  if (status !== 'delivered' && orderStatus && ORDER_ENDED.has(orderStatus)) return 'cancelled';
+  return status;
+}
+
 // Map a deployed list row (nested camelCase) → the flat worklist view model. The street
 // `details` was already stripped by the wire schema (AC-10); the backend exposes no shop
 // name on the list, so `shopName` is left empty (the row hides it when absent).
@@ -28,7 +39,7 @@ function mapListItem(w: DeliveryListItemWire): Delivery {
     shopName: '',
     dropoffCity: w.deliveryAddress?.city ?? '',
     dropoffDistrict: w.deliveryAddress?.district ?? '',
-    status: statusOrUnassigned.parse(w.status),
+    status: effectiveStatus(w.status, w.order?.status),
     createdAt: w.createdAt ? Date.parse(w.createdAt) || 0 : 0,
   };
 }
@@ -98,7 +109,7 @@ export async function getDelivery(deliveryId: string): Promise<DeliveryDetail> {
     addressDetails: w.deliveryAddress?.details ?? '',
     buyerName: buyerName ? buyerName : 'Customer',
     buyerPhone: w.buyer?.phone ?? null,
-    status: statusOrUnassigned.parse(w.status),
+    status: effectiveStatus(w.status, w.order?.status),
     // Route-map coords come straight from get-delivery (no client-side geocoding).
     clientLocation: w.clientLocation
       ? { lat: w.clientLocation.lat, lng: w.clientLocation.lng }

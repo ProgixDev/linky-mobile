@@ -61,6 +61,9 @@ const DeliveryListItemWireSchema = z.object({
       productSnapshot: z
         .object({ title: z.string().optional(), photo: z.string().optional() })
         .nullish(),
+      // Statut de la COMMANDE : une commande annulée affiche la course « Annulée »
+      // même quand la livraison était déjà close autrement (« Échouée »).
+      status: z.string().optional(),
     })
     .nullish(),
 });

@@ -145,6 +145,17 @@ describe('<DeliveryDetailScreen />', () => {
     expect(screen.queryByText(/150\s?000 GNF/)).toBeNull();
   });
 
+  // Régression 2026-12-28 : une course close n'affiche plus « À encaisser ».
+  it('closed delivery (cancelled order): no amount to collect', async () => {
+    mockGet.mockResolvedValue({ ...DETAIL, status: 'cancelled', cashToCollectGnf: 172500 });
+    render(<DeliveryDetailScreen id="d1" />);
+    expect(await screen.findByTestId('delivery-detail-closed')).toHaveTextContent(
+      /Commande annulée/,
+    );
+    expect(screen.queryByTestId('delivery-detail-cash')).toBeNull();
+    expect(screen.queryByText(/172\s?500 GNF/)).toBeNull();
+  });
+
   it('paid online: says there is nothing to collect', async () => {
     mockGet.mockResolvedValue({ ...DETAIL, cashToCollectGnf: 0 });
     render(<DeliveryDetailScreen id="d1" />);
@@ -206,7 +217,9 @@ describe('<DeliveryDetailScreen />', () => {
   it('a cancelled delivery shows a closed note and no action buttons', async () => {
     mockGet.mockResolvedValue({ ...DETAIL, status: 'cancelled' });
     render(<DeliveryDetailScreen id="d1" />);
-    expect(await screen.findByTestId('delivery-detail-closed')).toHaveTextContent(/Course annulée/);
+    expect(await screen.findByTestId('delivery-detail-closed')).toHaveTextContent(
+      /Commande annulée/,
+    );
     expect(screen.getByTestId('delivery-detail-status')).toHaveTextContent('Annulée');
     expect(screen.queryByTestId('delivery-detail-scan-button')).toBeNull();
     expect(screen.queryByTestId('delivery-detail-pickup-button')).toBeNull();
@@ -229,7 +242,9 @@ describe('<DeliveryDetailScreen />', () => {
     render(<DeliveryDetailScreen id="d1" />);
     fireEvent.press(await screen.findByTestId('delivery-detail-pickup-button'));
 
-    expect(await screen.findByTestId('delivery-detail-closed')).toHaveTextContent(/Course annulée/);
+    expect(await screen.findByTestId('delivery-detail-closed')).toHaveTextContent(
+      /Commande annulée/,
+    );
     expect(screen.queryByTestId('delivery-detail-pickup-error')).toBeNull();
     expect(screen.queryByTestId('delivery-detail-pickup-button')).toBeNull();
   });
