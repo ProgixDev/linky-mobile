@@ -32,7 +32,7 @@
   --shadow-card: 0 4px 16px rgba(14, 19, 17, 0.04);
   --shadow-pop: 0 8px 32px rgba(14, 19, 17, 0.08);
 
-  /* Type families : --font-display, --font-body et --font-serif sont posées
+  /* Type families : --font-display et --font-body sont posées
      par next/font sur <html> (layout.tsx). Ne PAS les redéfinir ici : à
      spécificité égale, la dernière gagne et on retomberait sur une police
      système. */
@@ -195,12 +195,34 @@ svg {
   font-optical-sizing: auto;
 }
 
-/* Mot mis en valeur dans les titres : serif italique. */
+/* Mot mis en valeur dans les titres : même police, soulignée d'une vague
+   dorée (marche aussi sur un texte en dégradé et sur plusieurs lignes). */
 .font-accent {
-  font-family: var(--font-serif), ui-serif, Georgia, serif;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-style: normal;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: #e8a53d;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: none;
+}
+
+/* Chiffres décoratifs (01, 02…). */
+.font-num {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  font-style: normal;
+}
+
+/* Lettres en contour (bandeaux qui défilent). */
+.text-outline-light {
+  color: transparent;
+  -webkit-text-stroke: 1.5px #f7f3ec;
+}
+.text-outline-dark {
+  color: transparent;
+  -webkit-text-stroke: 1.5px #0e1311;
 }
 
 /* ========== Refonte 2026-12-30 : mouvements ========== */

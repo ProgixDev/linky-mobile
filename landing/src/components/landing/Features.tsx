@@ -23,7 +23,7 @@ export function Features() {
         <div className="grid items-end gap-8 md:grid-cols-[1.4fr_1fr]">
           <Reveal>
             <Eyebrow>Pourquoi Linky</Eyebrow>
-            <h2 className="font-display mt-5 text-[clamp(2.25rem,9vw,2.75rem)] font-extrabold leading-[1] tracking-[-0.03em] text-[#0E1311] md:text-[64px]">
+            <h2 className="font-display mt-5 text-[clamp(1.7rem,7.2vw,2.2rem)] font-bold leading-[1] tracking-[-0.02em] text-[#0E1311] md:text-[44px] lg:text-[50px]">
               Un seul outil.{' '}
               <span className="font-accent text-[#0e6e55]">Cinq raisons d&apos;y rester.</span>
             </h2>
@@ -43,7 +43,7 @@ export function Features() {
               <article className="relative flex h-full min-h-[520px] flex-col overflow-hidden rounded-[32px] bg-white p-7 ring-1 ring-[#E5DED1] sm:p-9 lg:p-11">
                 <div className="relative z-10">
                   <Num n="01" label="Marketplace" />
-                  <h3 className="font-display mt-4 max-w-md text-[28px] font-bold leading-[1.08] tracking-tight md:text-[40px]">
+                  <h3 className="font-display mt-4 max-w-md text-[22px] font-semibold leading-[1.15] tracking-tight md:text-[30px]">
                     Mode, électronique, maison, auto — vendeurs locaux et
                     boutiques vérifiées.
                   </h3>
@@ -94,7 +94,7 @@ export function Features() {
                 <div className="relative flex items-start justify-between gap-6">
                   <div>
                     <Num n="02" label="Confiance" dark />
-                    <h3 className="font-display mt-4 text-[26px] font-bold leading-[1.1] tracking-tight md:text-[32px]">
+                    <h3 className="font-display mt-4 text-[20px] font-semibold leading-[1.2] tracking-tight md:text-[24px]">
                       KYC en trois minutes.
                     </h3>
                     <p className="mt-4 max-w-[300px] text-sm leading-relaxed text-white/65">
@@ -128,7 +128,7 @@ export function Features() {
                       <Wallet size={17} />
                     </span>
                   </div>
-                  <h3 className="font-display mt-4 text-[26px] font-bold leading-[1.1] tracking-tight md:text-[32px]">
+                  <h3 className="font-display mt-4 text-[20px] font-semibold leading-[1.2] tracking-tight md:text-[24px]">
                     Paye et retire, sans quitter l&apos;app.
                   </h3>
                   <div className="mt-6 flex flex-wrap gap-2">
@@ -156,7 +156,7 @@ export function Features() {
                 <div className="grid items-center gap-8 sm:grid-cols-[1fr_150px]">
                   <div>
                     <Num n="04" label="Découvrir" />
-                    <h3 className="font-display mt-4 text-[26px] font-bold leading-[1.1] tracking-tight md:text-[32px]">
+                    <h3 className="font-display mt-4 text-[20px] font-semibold leading-[1.2] tracking-tight md:text-[24px]">
                       Découvre les annonces comme sur tes réseaux sociaux.
                     </h3>
                     <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#5e6864]">
@@ -208,7 +208,7 @@ export function Features() {
             <Tilt className="rounded-[32px]">
               <article className="relative h-full overflow-hidden rounded-[32px] bg-[#E8F2EE] p-7 ring-1 ring-[#0e6e55]/10 sm:p-9">
                 <Num n="05" label="Escrow" />
-                <h3 className="font-display mt-4 text-[26px] font-bold leading-[1.1] tracking-tight text-[#0A5240] md:text-[32px]">
+                <h3 className="font-display mt-4 text-[20px] font-semibold leading-[1.2] tracking-tight text-[#0A5240] md:text-[24px]">
                   Le vendeur n&apos;est payé qu&apos;après ta confirmation.
                 </h3>
                 <div className="mt-6 flex items-start gap-4">
@@ -233,7 +233,7 @@ export function Features() {
 function Num({ n, label, dark = false }: { n: string; label: string; dark?: boolean }) {
   return (
     <div className={`flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] ${dark ? 'text-[#e8a53d]' : 'text-[#0e6e55]'}`}>
-      <span className={`font-accent text-[15px] normal-case tracking-normal ${dark ? 'text-white/60' : 'text-[#0E1311]/45'}`}>{n}</span>
+      <span className={`font-num text-[12px] normal-case tracking-normal ${dark ? 'text-white/60' : 'text-[#0E1311]/45'}`}>{n}</span>
       <span className={`h-px w-6 ${dark ? 'bg-white/25' : 'bg-[#0e6e55]/30'}`} />
       {label}
     </div>

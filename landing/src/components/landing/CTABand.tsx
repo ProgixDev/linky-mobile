@@ -39,9 +39,9 @@ export async function CTABand() {
                 <KnotGlyph className="h-3 w-[22px]" />
                 Gratuit sur iPhone et Android
               </div>
-              <h2 className="font-display mt-6 text-[clamp(2.5rem,10vw,3rem)] font-extrabold leading-[0.98] tracking-[-0.035em] md:text-7xl">
+              <h2 className="font-display mt-6 text-[clamp(1.9rem,8vw,2.5rem)] font-bold leading-[1] tracking-[-0.025em] md:text-[48px] lg:text-[56px]">
                 Télécharge Linky.{' '}
-                <span className="font-accent font-normal text-[#e8a53d]">C&apos;est gratuit.</span>
+                <span className="font-accent text-[#e8a53d]">C&apos;est gratuit.</span>
               </h2>
               <p className="mx-auto mt-6 max-w-xl text-lg text-white/75 md:mx-0">
                 Sur iPhone et Android. Inscription en 1 minute, vérification

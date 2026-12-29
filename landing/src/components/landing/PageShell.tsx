@@ -23,7 +23,7 @@ export function PageShell({ eyebrow, title, subtitle, children }: PageShellProps
               {eyebrow}
             </div>
           )}
-          <h1 className="font-display mt-5 text-[clamp(2rem,8vw,2.5rem)] font-bold leading-[1.05] tracking-tight text-[#0E1311] sm:text-5xl md:text-[60px]">
+          <h1 className="font-display mt-5 text-[clamp(2rem,8vw,2.5rem)] font-semibold leading-[1.05] tracking-tight text-[#0E1311] sm:text-5xl md:text-[44px] lg:text-[50px]">
             {title}
           </h1>
           {subtitle && (
@@ -67,10 +67,10 @@ export function LegalSections({
         {sections.map((s, i) => (
           <section key={s.heading}>
             <div className="flex items-baseline gap-3">
-              <span className="font-display text-sm font-bold tabular-nums text-[#0e6e55]">
+              <span className="font-display text-sm font-semibold tabular-nums text-[#0e6e55]">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-[#0E1311] md:text-3xl">
+              <h2 className="font-display text-2xl font-semibold tracking-tight text-[#0E1311] md:text-3xl">
                 {s.heading}
               </h2>
             </div>

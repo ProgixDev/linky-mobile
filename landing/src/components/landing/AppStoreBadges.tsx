@@ -105,7 +105,6 @@ export function AppStoreBadges({
         {kicker}
       </span>
       <span
-        className="font-display"
         style={{
           display: 'block',
           fontWeight: 700,

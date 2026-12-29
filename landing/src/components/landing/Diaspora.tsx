@@ -83,8 +83,8 @@ export function Diaspora() {
                     <Plane size={14} />
                     <span className="text-xs font-bold uppercase tracking-wider">Pour la diaspora</span>
                   </div>
-                  <h3 className="font-display mt-4 text-[clamp(2.25rem,9vw,2.75rem)] font-extrabold leading-[0.95] tracking-[-0.03em] sm:text-6xl">
-                    Reste connecté <span className="font-accent font-normal text-[#e8a53d]">au pays.</span>
+                  <h3 className="font-display mt-4 text-[clamp(1.7rem,7.2vw,2.2rem)] font-bold leading-[0.95] tracking-[-0.02em] sm:text-6xl">
+                    Reste connecté <span className="font-accent text-[#e8a53d]">au pays.</span>
                   </h3>
                   {/* Ces trois tuiles annonçaient « +15k diaspora utilisateurs »,
                       « 12 pays supportés » et « support 24/7 » : aucun utilisateur,
@@ -111,7 +111,7 @@ export function Diaspora() {
           {/* Right: features */}
           <div>
             <Eyebrow>Diaspora</Eyebrow>
-            <h2 className="font-display mt-5 text-[clamp(2.1rem,8.5vw,2.6rem)] font-extrabold leading-[1.02] tracking-[-0.03em] md:text-[54px]">
+            <h2 className="font-display mt-5 text-[clamp(1.65rem,7vw,2.1rem)] font-bold leading-[1.02] tracking-[-0.02em] md:text-[38px] lg:text-[42px]">
               Peu importe où tu te trouves,{' '}
               <span className="font-accent text-[#0e6e55]">comme si tu étais en Guinée.</span>
             </h2>
@@ -130,7 +130,7 @@ export function Diaspora() {
                     <u.Icon size={24} className="text-[#0e6e55] transition-colors group-hover:text-white" strokeWidth={1.75} />
                   </div>
                   <div>
-                    <h3 className="font-display text-lg font-bold tracking-tight">
+                    <h3 className="font-display text-lg font-semibold tracking-tight">
                       {u.title}
                     </h3>
                     <p className="mt-1.5 text-[15px] leading-relaxed text-muted">

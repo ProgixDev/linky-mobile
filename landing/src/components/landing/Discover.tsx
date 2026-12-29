@@ -30,7 +30,7 @@ export function Discover() {
       <div className="relative mx-auto grid max-w-7xl gap-12 px-5 sm:px-6 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-20 lg:px-10">
         <Reveal>
           <Eyebrow tone="dark">Découvrir</Eyebrow>
-          <h2 className="font-display mt-5 text-[clamp(2.25rem,9vw,2.75rem)] font-extrabold leading-[1] tracking-[-0.03em] md:text-[64px]">
+          <h2 className="font-display mt-5 text-[clamp(1.7rem,7.2vw,2.2rem)] font-bold leading-[1] tracking-[-0.02em] md:text-[44px] lg:text-[50px]">
             Découvre les annonces comme sur tes{' '}
             <span className="font-accent bg-gradient-to-r from-[#5FE3B4] to-[#e8a53d] bg-clip-text pr-1 text-transparent">
               réseaux sociaux.
@@ -57,7 +57,7 @@ export function Discover() {
                 key={s.label}
                 className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm transition-colors hover:border-[#5fe3b4]/40 hover:bg-white/[0.07]"
               >
-                <div className="font-display text-3xl font-bold tracking-tight">
+                <div className="font-display text-3xl font-semibold tracking-tight">
                   {s.num}
                 </div>
                 <div className="mt-1.5 text-sm text-white/60">{s.label}</div>

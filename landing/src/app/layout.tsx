@@ -1,26 +1,19 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, Instrument_Sans, Instrument_Serif } from 'next/font/google';
+import { Onest, Unbounded } from 'next/font/google';
 import './globals.css';
 
-// Refonte 2026-12-30 : une grotesque à caractère pour les titres, une sans
-// sobre pour le texte, et une serif italique pour les mots mis en valeur.
-const body = Instrument_Sans({
+// Polices (2026-12-30, 2e passe) : Unbounded pour les titres — large, ronde,
+// très reconnaissable — et Onest pour le texte. Plus de serif italique : les
+// mots mis en valeur sont soulignés d'une vague dorée (.font-accent).
+const body = Onest({
   variable: '--font-body',
   subsets: ['latin'],
   display: 'swap',
 });
 
-const display = Bricolage_Grotesque({
+const display = Unbounded({
   variable: '--font-display',
   subsets: ['latin'],
-  display: 'swap',
-});
-
-const serif = Instrument_Serif({
-  variable: '--font-serif',
-  subsets: ['latin'],
-  weight: '400',
-  style: ['italic'],
   display: 'swap',
 });
 
@@ -70,7 +63,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${body.variable} ${display.variable} ${serif.variable}`}>
+    <html lang="fr" className={`${body.variable} ${display.variable}`}>
       <body className="min-h-screen bg-[#F7F3EC] text-[#0E1311] font-sans antialiased">
         {children}
       </body>

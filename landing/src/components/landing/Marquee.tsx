@@ -21,9 +21,9 @@ function Track({ items, reverse = false, dark = false }: { items: string[]; reve
         {list.map((t, i) => (
           <span key={i} className="flex shrink-0 items-center">
             <span
-              className={`font-display whitespace-nowrap px-6 text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl ${
+              className={`font-display whitespace-nowrap px-6 text-xl font-semibold tracking-tight sm:text-2xl md:text-3xl ${
                 dark ? 'text-[#F7F3EC]' : 'text-[#0E1311]'
-              } ${i % 2 === 1 ? 'font-accent font-normal' : ''}`}
+              } ${i % 2 === 1 ? (dark ? 'text-outline-light' : 'text-outline-dark') : ''}`}
             >
               {t}
             </span>

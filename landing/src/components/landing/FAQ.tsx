@@ -44,10 +44,10 @@ export function FAQ() {
       <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:px-10">
         <Reveal className="lg:sticky lg:top-28 lg:self-start">
           <Eyebrow>Questions fréquentes</Eyebrow>
-          <h2 className="font-display mt-5 text-[clamp(2.25rem,9vw,2.75rem)] font-extrabold leading-[1] tracking-[-0.03em] md:text-[60px]">
+          <h2 className="font-display mt-5 text-[clamp(1.7rem,7.2vw,2.2rem)] font-bold leading-[1] tracking-[-0.02em] md:text-[44px] lg:text-[50px]">
             On répond <span className="font-accent text-[#0e6e55]">aux essentiels.</span>
           </h2>
-          <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-[#5e6864]">
+          <p className="mt-8 max-w-sm text-[15px] leading-relaxed text-[#5e6864]">
             Une autre question ? Écris-nous à{' '}
             <a href="mailto:contact@linkygroup.com" className="font-semibold text-[#0e6e55] underline decoration-[#0e6e55]/30 underline-offset-4 hover:decoration-[#0e6e55]">
               contact@linkygroup.com
@@ -74,7 +74,7 @@ export function FAQ() {
                     aria-controls={`faq-${i}`}
                     className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left sm:px-7"
                   >
-                    <span className="font-display text-[17px] font-bold tracking-tight md:text-lg">{f.q}</span>
+                    <span className="text-[16px] font-semibold leading-snug tracking-[-0.01em] text-[#0E1311] md:text-[17px]">{f.q}</span>
                     <span
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
                         isOpen ? 'rotate-45 bg-[#0e6e55] text-white' : 'bg-[#F7F3EC] text-[#0E1311]'

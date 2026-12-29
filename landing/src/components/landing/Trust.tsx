@@ -107,7 +107,7 @@ export function Trust() {
       <div className="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
         <Reveal className="mx-auto max-w-3xl text-center">
           <Eyebrow>Confiance</Eyebrow>
-          <h2 className="font-display mt-5 text-[clamp(2.1rem,8.5vw,2.6rem)] font-extrabold leading-[1.02] tracking-[-0.03em] md:text-[58px]">
+          <h2 className="font-display mt-5 text-[clamp(1.65rem,7vw,2.1rem)] font-bold leading-[1.02] tracking-[-0.02em] md:text-[42px] lg:text-[48px]">
             Pourquoi tu peux nous{' '}
             <span className="font-accent text-[#0e6e55]">confier ton argent.</span>
           </h2>
@@ -118,11 +118,11 @@ export function Trust() {
             <Reveal key={p.title} delay={i * 0.08}>
               <Tilt className="rounded-[28px]" max={10} glareColor="rgba(95,227,180,0.18)">
                 <div className="group relative h-full overflow-hidden rounded-[28px] border border-[#E5DED1] bg-[#F7F3EC]/60 p-7 transition-colors hover:border-[#0e6e55]/30 hover:bg-white">
-                  <span className="font-accent absolute right-6 top-5 text-4xl text-[#0E1311]/[0.07]">0{i + 1}</span>
+                  <span className="font-num absolute right-6 top-5 text-4xl text-[#0E1311]/[0.07]">0{i + 1}</span>
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0e6e55] text-white shadow-[0_14px_28px_-12px_rgba(14,110,85,0.8)] transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
                     <p.Icon size={24} strokeWidth={1.75} />
                   </div>
-                  <h3 className="font-display mt-6 text-xl font-bold tracking-tight">{p.title}</h3>
+                  <h3 className="font-display mt-6 text-xl font-semibold tracking-tight">{p.title}</h3>
                   <p className="mt-2.5 text-sm leading-relaxed text-[#5e6864]">{p.body}</p>
                 </div>
               </Tilt>
@@ -143,7 +143,7 @@ export function Trust() {
                 <div className="flex items-center gap-3">
                   {r.providerLogo}
                   <div>
-                    <div className="font-display text-base font-bold tracking-tight text-[#0E1311]">
+                    <div className="font-display text-base font-semibold tracking-tight text-[#0E1311]">
                       {r.provider}
                     </div>
                     <div className="text-xs font-semibold text-muted">{r.where}</div>

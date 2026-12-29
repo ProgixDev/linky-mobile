@@ -74,7 +74,7 @@ export function EscrowFlow() {
           <div className="relative mx-auto w-full max-w-7xl px-6 lg:px-10">
             <div className="mx-auto max-w-3xl text-center">
               <Eyebrow>Paiement escrow</Eyebrow>
-              <h2 id="escrow-title" className="font-display mt-5 text-5xl font-extrabold leading-[1] tracking-[-0.03em] lg:text-[64px]">
+              <h2 id="escrow-title" className="font-display mt-5 text-[42px] font-bold leading-[1] tracking-[-0.02em] lg:text-[50px]">
                 Le chemin de ton argent,{' '}
                 <span className="font-accent text-[#0e6e55]">étape par étape.</span>
               </h2>
@@ -94,7 +94,7 @@ export function EscrowFlow() {
                   >
                     <motion.div
                       style={{ rotateY: coinSpin }}
-                      className="font-display flex h-14 w-14 items-center justify-center rounded-full border-4 border-[#f6c56f] bg-gradient-to-br from-[#f6c56f] via-[#e8a53d] to-[#b9771c] text-[12px] font-extrabold text-[#3a2405] shadow-[0_10px_30px_-6px_rgba(232,165,61,0.9),inset_0_2px_0_rgba(255,255,255,0.5)]"
+                      className="font-display flex h-14 w-14 items-center justify-center rounded-full border-4 border-[#f6c56f] bg-gradient-to-br from-[#f6c56f] via-[#e8a53d] to-[#b9771c] text-[12px] font-bold text-[#3a2405] shadow-[0_10px_30px_-6px_rgba(232,165,61,0.9),inset_0_2px_0_rgba(255,255,255,0.5)]"
                     >
                       GNF
                     </motion.div>
@@ -124,7 +124,7 @@ export function EscrowFlow() {
                       <div className={`mt-4 text-[11px] font-bold uppercase tracking-[0.14em] ${on ? 'text-[#0e6e55]' : 'text-[#8c9590]'}`}>
                         {s.who}
                       </div>
-                      <h3 className={`font-display mt-2 text-xl font-bold tracking-tight transition-colors ${on ? 'text-[#0E1311]' : 'text-[#0E1311]/40'}`}>
+                      <h3 className={`font-display mt-2 text-xl font-semibold tracking-tight transition-colors ${on ? 'text-[#0E1311]' : 'text-[#0E1311]/40'}`}>
                         {s.title}
                       </h3>
                       <p
@@ -149,7 +149,7 @@ export function EscrowFlow() {
       <div className="px-5 py-24 sm:px-6 md:hidden">
         <Reveal>
           <Eyebrow>Paiement escrow</Eyebrow>
-          <h2 className="font-display mt-5 text-[clamp(2.25rem,9vw,2.75rem)] font-extrabold leading-[1] tracking-[-0.03em]">
+          <h2 className="font-display mt-5 text-[clamp(1.7rem,7.2vw,2.2rem)] font-bold leading-[1] tracking-[-0.02em]">
             Le chemin de ton argent,{' '}
             <span className="font-accent text-[#0e6e55]">étape par étape.</span>
           </h2>
@@ -163,7 +163,7 @@ export function EscrowFlow() {
               </span>
               <div className="pt-1">
                 <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0e6e55]">{s.who}</div>
-                <h3 className="font-display mt-1 text-xl font-bold tracking-tight">{s.title}</h3>
+                <h3 className="font-display mt-1 text-xl font-semibold tracking-tight">{s.title}</h3>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-[#5e6864]">{s.body}</p>
               </div>
             </Reveal>

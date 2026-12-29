@@ -55,7 +55,7 @@ export function Footer() {
               <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-[#F7F3EC]">
                 <Image src="/images/icon.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
               </div>
-              <span className="font-display text-2xl font-bold tracking-tight">
+              <span className="font-display text-2xl font-semibold tracking-tight">
                 Linky
               </span>
             </div>
@@ -120,7 +120,7 @@ export function Footer() {
       </div>
       {/* grand mot-symbole, coupé par le bas de page */}
       <div aria-hidden className="relative -mb-[0.22em] select-none text-center">
-        <span className="font-display block bg-gradient-to-b from-white/[0.14] to-white/0 bg-clip-text text-[30vw] font-extrabold leading-[0.8] tracking-[-0.06em] text-transparent">
+        <span className="font-display block bg-gradient-to-b from-white/[0.14] to-white/0 bg-clip-text text-[24vw] font-bold leading-[0.8] tracking-[-0.06em] text-transparent">
           Linky
         </span>
       </div>

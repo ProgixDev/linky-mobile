@@ -48,7 +48,7 @@ export function Nav() {
             <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-[#F7F3EC] ring-1 ring-[#E5DED1]">
               <Image src="/images/icon.png" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
             </span>
-            <span className="font-display text-xl font-extrabold tracking-tight">Linky</span>
+            <span className="font-display text-xl font-bold tracking-tight">Linky</span>
           </Link>
 
           <nav aria-label="Navigation principale" className="hidden items-center gap-0.5 lg:flex">
@@ -102,7 +102,7 @@ export function Nav() {
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.04 * i }}
-                    className="font-display flex min-h-12 items-center justify-between rounded-2xl px-4 text-lg font-bold text-[#0E1311] transition-colors hover:bg-[#F7F3EC]"
+                    className="font-display flex min-h-12 items-center justify-between rounded-2xl px-4 text-lg font-semibold text-[#0E1311] transition-colors hover:bg-[#F7F3EC]"
                   >
                     {l.label}
                     <ArrowRight size={16} className="text-[#0e6e55]" />

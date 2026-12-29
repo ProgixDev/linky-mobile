@@ -71,7 +71,7 @@ function ProductCard({ img, title, line, imgCls = 'object-cover' }: { img: strin
         <Image src={img} alt="" fill sizes="260px" className={imgCls} />
       </div>
       <div className="p-3.5">
-        <div className="font-display text-[15px] font-bold leading-tight text-[#0E1311]">{title}</div>
+        <div className="font-display text-[15px] font-semibold leading-tight text-[#0E1311]">{title}</div>
         <div className="mt-1 text-[13px] font-semibold text-[#5e6864]">{line}</div>
       </div>
     </div>
@@ -181,7 +181,7 @@ export function HowItWorks() {
           <div>
             <Reveal>
               <Eyebrow>Comment ça marche</Eyebrow>
-              <h2 className="font-display mt-5 text-[clamp(2.25rem,9vw,2.75rem)] font-extrabold leading-[1] tracking-[-0.03em] md:text-[60px]">
+              <h2 className="font-display mt-5 text-[clamp(1.7rem,7.2vw,2.2rem)] font-bold leading-[1] tracking-[-0.02em] md:text-[44px] lg:text-[50px]">
                 3 étapes, <span className="font-accent text-[#0e6e55]">quel que soit ton statut.</span>
               </h2>
             </Reveal>
@@ -233,12 +233,12 @@ export function HowItWorks() {
                   >
                     <span className="relative z-10 flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-2xl bg-[#0e6e55] text-white shadow-[0_12px_26px_-10px_rgba(14,110,85,0.75)]">
                       <s.Icon size={23} strokeWidth={1.75} />
-                      <span className="font-accent absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#e8a53d] text-[13px] text-[#0E1311] ring-2 ring-white">
+                      <span className="font-num absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#e8a53d] text-[11px] text-[#0E1311] ring-2 ring-white">
                         {i + 1}
                       </span>
                     </span>
                     <div className="pt-1">
-                      <h3 className="font-display text-xl font-bold tracking-tight">{s.title}</h3>
+                      <h3 className="font-display text-xl font-semibold tracking-tight">{s.title}</h3>
                       <p className="mt-1.5 text-[15px] leading-relaxed text-[#5e6864]">{s.body}</p>
                     </div>
                   </motion.li>

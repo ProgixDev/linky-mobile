@@ -101,7 +101,7 @@ export function Hero() {
             </span>
           </motion.div>
 
-          <h1 className="font-display mt-6 text-[clamp(2.4rem,10.5vw,3.25rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-[#0E1311] sm:text-6xl md:text-7xl lg:text-[60px] xl:text-[70px]">
+          <h1 className="font-display mt-6 text-[clamp(1.95rem,8.8vw,2.6rem)] font-bold leading-[1.05] tracking-[-0.025em] text-[#0E1311] sm:text-[46px] md:text-[56px] lg:text-[46px] xl:text-[54px]">
             {TITLE.map((t, i) => (
               <span key={t.w} className="inline-block overflow-hidden pb-[0.12em] align-bottom">
                 <motion.span
@@ -212,7 +212,7 @@ export function Hero() {
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[#0e6e55]">
                   Gardé en séquestre
                 </div>
-                <div className="font-display text-[17px] font-bold leading-tight text-[#0E1311]">
+                <div className="font-display text-[17px] font-semibold leading-tight text-[#0E1311]">
                   15 000 000 <span className="text-[11px] text-[#5e6864]">GNF</span>
                 </div>
               </div>
