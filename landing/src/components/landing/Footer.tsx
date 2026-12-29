@@ -1,11 +1,13 @@
 import Image from 'next/image';
-import { AtSign, Hash, Send, Play } from 'lucide-react';
+import { AtSign } from 'lucide-react';
+import { AppStoreBadges } from './AppStoreBadges';
 
 const LINKS: { title: string; items: { label: string; href: string }[] }[] = [
   {
     title: 'Produit',
     items: [
-      { label: 'Comment ça marche', href: '/#comment' },
+      { label: 'Pourquoi Linky', href: '/#comment' },
+      { label: 'Comment ça marche', href: '/#how' },
       { label: 'Découvrir', href: '/#decouvrir' },
       { label: 'Pour la diaspora', href: '/#diaspora' },
       { label: 'FAQ', href: '/#faq' },
@@ -44,19 +46,14 @@ const LINKS: { title: string; items: { label: string; href: string }[] }[] = [
 
 export function Footer() {
   return (
-    <footer className="bg-[#0E1311] py-16 text-white md:py-20">
-      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+    <footer className="relative overflow-hidden bg-[#06120d] pt-16 text-white md:pt-20">
+      <div aria-hidden className="dot-grid-light pointer-events-none absolute inset-0 opacity-40" />
+      <div className="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr] lg:gap-20">
           <div>
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-primary">
-                <Image
-                  src="/images/adaptive-icon-dark.png"
-                  alt="Linky"
-                  width={32}
-                  height={32}
-                  className="h-9 w-9 object-contain"
-                />
+              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-[#F7F3EC]">
+                <Image src="/images/icon.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
               </div>
               <span className="font-display text-2xl font-bold tracking-tight">
                 Linky
@@ -70,7 +67,10 @@ export function Footer() {
             {/* Les quatre icones pointaient toutes sur « # » : ni les
                 reseaux, ni Telegram, ni la chaine video n'existent. Seule
                 l'adresse email est reelle. */}
-            <div className="mt-7 flex gap-2">
+            <div className="mt-7">
+              <AppStoreBadges variant="light" size="md" idPrefix="footer" />
+            </div>
+            <div className="mt-6 flex gap-2">
               {[
                 { Icon: AtSign, label: 'Email', href: 'mailto:contact@linkygroup.com' },
               ].map(({ Icon, label, href }) => (
@@ -109,7 +109,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 text-xs text-white/45 md:flex-row md:items-center">
+        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 pb-8 text-xs text-white/45 md:flex-row md:items-center">
           <div>© 2026 Linky. Tous droits réservés.</div>
           <div className="flex items-center gap-1.5">
             <span>Fait avec</span>
@@ -117,6 +117,12 @@ export function Footer() {
             <span>à Conakry.</span>
           </div>
         </div>
+      </div>
+      {/* grand mot-symbole, coupé par le bas de page */}
+      <div aria-hidden className="relative -mb-[0.22em] select-none text-center">
+        <span className="font-display block bg-gradient-to-b from-white/[0.14] to-white/0 bg-clip-text text-[30vw] font-extrabold leading-[0.8] tracking-[-0.06em] text-transparent">
+          Linky
+        </span>
       </div>
     </footer>
   );

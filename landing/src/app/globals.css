@@ -32,12 +32,15 @@
   --shadow-card: 0 4px 16px rgba(14, 19, 17, 0.04);
   --shadow-pop: 0 8px 32px rgba(14, 19, 17, 0.08);
 
-  /* Type families */
-  --font-display: "Cabinet Grotesk", "General Sans", ui-sans-serif, system-ui,
-    sans-serif;
-  --font-body: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui,
-    sans-serif;
+  /* Type families : --font-display, --font-body et --font-serif sont posées
+     par next/font sur <html> (layout.tsx). Ne PAS les redéfinir ici : à
+     spécificité égale, la dernière gagne et on retomberait sur une police
+     système. */
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Refonte 2026-12-30 */
+  --night: #06120d;
+  --mint: #5fe3b4;
 }
 
 [data-theme="dark"] {
@@ -80,8 +83,12 @@
   --color-info: var(--info);
   --color-night: var(--discover-bg);
 
-  --font-display: var(--font-display);
-  --font-sans: var(--font-body);
+  /* Pas de --font-display / --font-serif ici : même nom que la variable de
+     next/font = référence circulaire. Les classes .font-display et
+     .font-accent plus bas s'en chargent. */
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --color-mint: var(--mint);
+  --color-deep: var(--night);
   --font-mono: var(--font-mono);
 
   --radius-sm: 8px;
@@ -102,7 +109,7 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-body);
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
   font-feature-settings: "ss01", "cv11";
@@ -184,5 +191,127 @@ svg {
 
 /* Display utility classes (replacing app-shell stuff from design/styles.css) */
 .font-display {
-  font-family: var(--font-display);
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: auto;
+}
+
+/* Mot mis en valeur dans les titres : serif italique. */
+.font-accent {
+  font-family: var(--font-serif), ui-serif, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* ========== Refonte 2026-12-30 : mouvements ========== */
+
+/* Bandeau qui défile sans fin (la piste contient DEUX fois la liste). */
+@keyframes marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.marquee-track {
+  animation: marquee var(--marquee-duration, 38s) linear infinite;
+  will-change: transform;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Reflet qui balaie un bouton au survol. */
+.shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.shine::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 64%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.shine:hover::before,
+.shine:focus-visible::before {
+  transform: translateX(120%);
+}
+
+/* Lévitation douce (cartes flottantes, ombre du nœud). */
+@keyframes float-y {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+.float-y {
+  animation: float-y var(--float-duration, 6s) ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+}
+@keyframes shadow-breathe {
+  0%, 100% { transform: scaleX(1); opacity: 0.55; }
+  50% { transform: scaleX(0.86); opacity: 0.35; }
+}
+.shadow-breathe {
+  animation: shadow-breathe 6s ease-in-out infinite;
+}
+
+/* Rotation lente (anneaux décoratifs). */
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+.spin-slow {
+  animation: spin-slow var(--spin-duration, 40s) linear infinite;
+}
+
+/* Bulles qui montent (cœurs du fil Découvrir). */
+@keyframes rise {
+  0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate3d(var(--drift, 0px), -220px, 0) scale(1.1); opacity: 0; }
+}
+.rise {
+  animation: rise var(--rise-duration, 3.2s) ease-out infinite;
+  animation-delay: var(--rise-delay, 0s);
+}
+
+/* Grille de points (fonds clairs). */
+.dot-grid {
+  background-image: radial-gradient(rgba(14, 19, 17, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.dot-grid-light {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Les cartes 3D gardent leurs enfants en relief. */
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.perspective {
+  perspective: 1200px;
+}
+
+/* Ligne de scan (tuile KYC). */
+@keyframes scan {
+  0%, 100% { top: 12%; }
+  50% { top: 86%; }
+}
+.scan-line {
+  animation: scan 2.6s ease-in-out infinite;
+}
+
+/* Trait qui se dessine (parcours de l'argent). */
+@keyframes dash {
+  to { stroke-dashoffset: -40; }
+}
+.dash-flow {
+  stroke-dasharray: 6 8;
+  animation: dash 1.6s linear infinite;
 }

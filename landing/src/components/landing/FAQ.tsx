@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Minus } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Plus } from 'lucide-react';
+import { Eyebrow, Reveal } from './motion-kit';
 
 const FAQS: { q: string; a: string }[] = [
   {
@@ -35,46 +37,67 @@ const FAQS: { q: string; a: string }[] = [
 ];
 
 export function FAQ() {
+  const reduce = useReducedMotion();
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" className="scroll-mt-20 py-20 md:py-28">
-      <div className="mx-auto max-w-3xl px-5 sm:px-6 lg:px-10">
-        <div className="text-center">
-          <div className="inline-flex items-center rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-muted">
-            Questions fréquentes
-          </div>
-          <h2 className="font-display mt-5 text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            On répond aux essentiels.
+    <section id="faq" className="scroll-mt-20 bg-[#F7F3EC] py-24 md:py-32">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:px-10">
+        <Reveal className="lg:sticky lg:top-28 lg:self-start">
+          <Eyebrow>Questions fréquentes</Eyebrow>
+          <h2 className="font-display mt-5 text-[clamp(2.25rem,9vw,2.75rem)] font-extrabold leading-[1] tracking-[-0.03em] md:text-[60px]">
+            On répond <span className="font-accent text-[#0e6e55]">aux essentiels.</span>
           </h2>
-        </div>
+          <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-[#5e6864]">
+            Une autre question ? Écris-nous à{' '}
+            <a href="mailto:contact@linkygroup.com" className="font-semibold text-[#0e6e55] underline decoration-[#0e6e55]/30 underline-offset-4 hover:decoration-[#0e6e55]">
+              contact@linkygroup.com
+            </a>
+            .
+          </p>
+        </Reveal>
 
-        <div className="mt-12 divide-y divide-border rounded-3xl border border-line bg-card">
+        <div className="space-y-3">
           {FAQS.map((f, i) => {
             const isOpen = open === i;
             return (
-              <div key={f.q}>
-                <button
-                  onClick={() => setOpen(isOpen ? null : i)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-sunken/40 sm:px-6"
+              <Reveal key={f.q} delay={i * 0.04}>
+                <div
+                  className={`overflow-hidden rounded-3xl border transition-all duration-300 ${
+                    isOpen
+                      ? 'border-[#0e6e55]/25 bg-white shadow-[0_24px_50px_-30px_rgba(14,110,85,0.45)]'
+                      : 'border-[#E5DED1] bg-white/60 hover:bg-white'
+                  }`}
                 >
-                  <span className="font-display text-base font-bold tracking-tight md:text-lg">
-                    {f.q}
-                  </span>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
-                    {isOpen ? (
-                      <Minus size={15} strokeWidth={2.25} />
-                    ) : (
-                      <Plus size={15} strokeWidth={2.25} />
+                  <button
+                    onClick={() => setOpen(isOpen ? null : i)}
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-${i}`}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left sm:px-7"
+                  >
+                    <span className="font-display text-[17px] font-bold tracking-tight md:text-lg">{f.q}</span>
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
+                        isOpen ? 'rotate-45 bg-[#0e6e55] text-white' : 'bg-[#F7F3EC] text-[#0E1311]'
+                      }`}
+                    >
+                      <Plus size={17} strokeWidth={2.25} />
+                    </span>
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        id={`faq-${i}`}
+                        initial={reduce ? false : { height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={reduce ? undefined : { height: 0, opacity: 0 }}
+                        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <div className="px-5 pb-6 text-[15px] leading-relaxed text-[#5e6864] sm:px-7">{f.a}</div>
+                      </motion.div>
                     )}
-                  </div>
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-6 text-[15px] leading-relaxed text-muted sm:px-6">
-                    {f.a}
-                  </div>
-                )}
-              </div>
+                  </AnimatePresence>
+                </div>
+              </Reveal>
             );
           })}
         </div>
