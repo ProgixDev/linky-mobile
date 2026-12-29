@@ -115,6 +115,13 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 
+/* Tout le site à 95 % (demande du 2026-12-30 : « réduire la taille de tout,
+   comme un zoom à 95 % »). La propriété zoom réduit aussi les tailles en px,
+   ce que ne ferait pas une police racine à 95 %. */
+body {
+  zoom: 0.95;
+}
+
 /* Guard against accidental horizontal overflow on narrow phones. */
 html,
 body {

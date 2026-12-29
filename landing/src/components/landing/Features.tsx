@@ -62,10 +62,10 @@ export function Features() {
                     <div className="rounded-[34px] bg-[#0E1311] p-2.5 shadow-[30px_40px_80px_-30px_rgba(14,19,17,0.55)]">
                       <div className="relative h-[340px] w-[220px] overflow-hidden rounded-[26px] bg-white sm:h-[380px] sm:w-[240px]">
                         <Image
-                          src="/images/products/galaxy-book.webp"
-                          alt="Un ordinateur Galaxy Book 5 en vente sur Linky"
+                          src="/images/welcome-1.png"
+                          alt="Une vendeuse sur la marketplace Linky"
                           fill
-                          className="object-cover object-center"
+                          className="object-cover object-top"
                           sizes="240px"
                         />
                       </div>
