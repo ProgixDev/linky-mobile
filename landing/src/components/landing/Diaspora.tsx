@@ -47,11 +47,11 @@ export function Diaspora() {
             <Tilt className="rounded-[36px]" max={7} glareColor="rgba(255,236,200,0.25)">
               <div className="relative aspect-[2/3] overflow-hidden rounded-[36px] min-[440px]:aspect-[4/5] bg-[#0A5240] text-white shadow-[0_50px_100px_-40px_rgba(6,57,41,0.7)] sm:aspect-square">
                 <Image
-                  src="/images/hero.png"
+                  src="/images/diaspora.webp"
                   alt="Un appartement lumineux avec vue sur Conakry"
                   fill
                   sizes="(min-width: 1024px) 600px, 100vw"
-                  className="object-cover object-[60%_50%]"
+                  className="object-cover object-[78%_50%]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#06120d]/95 via-[#06120d]/35 to-[#06120d]/10" />
 

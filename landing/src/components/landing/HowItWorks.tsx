@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Search, CreditCard, PackageCheck, Camera, Megaphone, Wallet } from 'lucide-react';
+import { Search, CreditCard, PackageCheck, Camera, Megaphone, Wallet, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Eyebrow, Reveal } from './motion-kit';
 
@@ -53,12 +53,116 @@ const STEPS: Record<Audience, Step[]> = {
   ],
 };
 
-// Les personnages 3D de l'app (écran « Choisis ton rôle »).
-const CAST: Record<Audience, { src: string; alt: string; cls: string }[]> = {
-  buyer: [{ src: '/images/role-acheteur.png', alt: 'Une acheteuse Linky, ses sacs à la main', cls: 'left-1/2 w-[88%] -translate-x-1/2' }],
+// LA SCÈNE DE DROITE (demande du 2026-12-30 : pas de femmes sur la landing,
+// des produits). Acheteur = des annonces réelles du client en éventail 3D ;
+// vendeur = le personnage 3D du vendeur de l'app, avec son annonce publiée.
+type Piece = {
+  key: string;
+  cls: string;
+  rot: string;
+  z: number;
+  node: React.ReactNode;
+};
+
+function ProductCard({ img, title, line, imgCls = 'object-cover' }: { img: string; title: string; line: React.ReactNode; imgCls?: string }) {
+  return (
+    <div className="overflow-hidden rounded-[22px] bg-white shadow-[0_30px_60px_-25px_rgba(14,19,17,0.45)] ring-1 ring-black/5">
+      <div className="relative aspect-[4/3] bg-[#F7F3EC]">
+        <Image src={img} alt="" fill sizes="260px" className={imgCls} />
+      </div>
+      <div className="p-3.5">
+        <div className="font-display text-[15px] font-bold leading-tight text-[#0E1311]">{title}</div>
+        <div className="mt-1 text-[13px] font-semibold text-[#5e6864]">{line}</div>
+      </div>
+    </div>
+  );
+}
+
+const SCENE: Record<Audience, Piece[]> = {
+  buyer: [
+    {
+      key: 'quest',
+      cls: 'left-0 top-[6%] w-[37%]',
+      rot: 'rotateY(22deg) rotateZ(-8deg)',
+      z: 1,
+      node: <ProductCard img="/images/products/meta-quest.webp" title="Meta Quest 3" line={<>5 000 000 <span className="text-[10px]">GNF</span></>} />,
+    },
+    {
+      key: 'watch',
+      cls: 'right-0 top-0 w-[35%]',
+      rot: 'rotateY(-22deg) rotateZ(7deg)',
+      z: 1,
+      node: (
+        <ProductCard
+          img="/images/products/galaxy-watch.webp"
+          title="Galaxy Watch 7"
+          line={<span className="inline-flex items-center gap-1 text-[#d14f3c]">♥ Sauvegardé</span>}
+        />
+      ),
+    },
+    {
+      key: 'book',
+      cls: 'left-1/2 bottom-[4%] w-[44%] -translate-x-1/2',
+      rot: 'rotateX(8deg)',
+      z: 2,
+      node: (
+        <div className="relative">
+          <ProductCard img="/images/products/galaxy-book.webp" title="Galaxy Book 5" imgCls="object-cover object-[50%_30%]" line={<>15 000 000 <span className="text-[10px]">GNF</span></>} />
+          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#0e6e55] px-2.5 py-1 text-[11px] font-bold text-white shadow-lg">
+            <ShieldCheck size={13} /> Escrow
+          </span>
+        </div>
+      ),
+    },
+  ],
   seller: [
-    { src: '/images/role-agent.png', alt: 'Une agente immobilière Linky présentant une maquette de maison', cls: 'left-[-4%] w-[70%]' },
-    { src: '/images/role-vendeur.png', alt: 'Un vendeur Linky avec sa caisse de produits', cls: 'right-[-6%] w-[72%]' },
+    {
+      key: 'vendeur',
+      cls: 'left-1/2 bottom-[6%] w-[86%] -translate-x-1/2 aspect-square',
+      rot: 'none',
+      z: 1,
+      node: (
+        <Image
+          src="/images/role-vendeur.png"
+          alt="Un vendeur Linky avec sa caisse de produits"
+          fill
+          sizes="(min-width: 1024px) 480px, 80vw"
+          className="object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_72%,transparent_97%)]"
+        />
+      ),
+    },
+    {
+      key: 'published',
+      cls: 'left-0 top-[14%] w-[46%] sm:left-[2%]',
+      rot: 'rotateY(18deg) rotateZ(-5deg)',
+      z: 2,
+      node: (
+        <div className="rounded-2xl bg-white/90 p-2.5 shadow-[0_24px_50px_-22px_rgba(14,19,17,0.5)] ring-1 ring-black/5 backdrop-blur">
+          <div className="flex items-center gap-2.5">
+            <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[#F7F3EC]">
+              <Image src="/images/products/galaxy-book.webp" alt="" fill sizes="44px" className="object-cover" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#1fa971]">
+                <CheckCircle2 size={12} /> Publiée
+              </div>
+              <div className="truncate text-[13px] font-bold text-[#0E1311]">Galaxy Book 5</div>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'boost',
+      cls: 'right-0 top-[30%] sm:right-[2%]',
+      rot: 'rotateY(-18deg) rotateZ(5deg)',
+      z: 2,
+      node: (
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#e8a53d] px-3.5 py-2 text-[13px] font-bold text-[#0E1311] shadow-[0_18px_40px_-18px_rgba(232,165,61,0.9)]">
+          <Megaphone size={15} /> Boost · 7 jours
+        </div>
+      ),
+    },
   ],
 };
 
@@ -143,7 +247,7 @@ export function HowItWorks() {
             </ol>
           </div>
 
-          {/* ── Scène : personnages 3D sur un socle ── */}
+          {/* ── Scène 3D : produits (acheteur) ou vendeur (vendeur) ── */}
           <Reveal delay={0.15}>
             <div className="perspective relative mx-auto aspect-square w-full max-w-[540px]">
               <div aria-hidden className="absolute inset-[8%] rounded-full bg-gradient-to-br from-[#E8F2EE] via-[#F7F3EC] to-[#FCF1DC]" />
@@ -153,23 +257,21 @@ export function HowItWorks() {
               <div aria-hidden className="absolute bottom-[12%] left-1/2 h-[8%] w-[60%] -translate-x-1/2 rounded-[50%] bg-[#0e6e55]/25 blur-2xl" />
 
               <AnimatePresence mode="popLayout" initial={false}>
-                {CAST[audience].map((c, i) => (
+                {SCENE[audience].map((c, i) => (
                   <motion.div
-                    key={c.src}
+                    key={c.key}
                     initial={reduce ? false : { opacity: 0, y: 40, rotateY: -40, scale: 0.9 }}
                     animate={{ opacity: 1, y: 0, rotateY: 0, scale: 1 }}
                     exit={reduce ? undefined : { opacity: 0, y: 30, rotateY: 40, scale: 0.9 }}
-                    transition={{ duration: 0.7, delay: i * 0.12, ease: [0.22, 1, 0.36, 1] }}
-                    className={`absolute bottom-[6%] aspect-square ${c.cls}`}
-                    style={{ zIndex: i === 0 ? 1 : 2 }}
+                    transition={{ duration: 0.7, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
+                    className={`absolute ${c.cls}`}
+                    style={{ zIndex: c.z }}
                   >
-                    <Image
-                      src={c.src}
-                      alt={c.alt}
-                      fill
-                      sizes="(min-width: 1024px) 480px, 80vw"
-                      className="object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_72%,transparent_97%)]"
-                    />
+                    <div className="float-y h-full w-full" style={{ ['--float-delay' as string]: `${-i * 1.7}s`, ['--float-duration' as string]: `${6 + i}s` }}>
+                      <div className="h-full w-full" style={{ transform: c.rot }}>
+                        {c.node}
+                      </div>
+                    </div>
                   </motion.div>
                 ))}
               </AnimatePresence>

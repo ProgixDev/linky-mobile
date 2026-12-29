@@ -213,7 +213,7 @@ export function Hero() {
                   Gardé en séquestre
                 </div>
                 <div className="font-display text-[17px] font-bold leading-tight text-[#0E1311]">
-                  170 000 <span className="text-[11px] text-[#5e6864]">GNF</span>
+                  15 000 000 <span className="text-[11px] text-[#5e6864]">GNF</span>
                 </div>
               </div>
             </div>

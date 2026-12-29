@@ -62,10 +62,10 @@ export function Features() {
                     <div className="rounded-[34px] bg-[#0E1311] p-2.5 shadow-[30px_40px_80px_-30px_rgba(14,19,17,0.55)]">
                       <div className="relative h-[340px] w-[220px] overflow-hidden rounded-[26px] bg-white sm:h-[380px] sm:w-[240px]">
                         <Image
-                          src="/images/welcome-1.png"
-                          alt="Une vendeuse sur la marketplace Linky"
+                          src="/images/products/galaxy-book.webp"
+                          alt="Un ordinateur Galaxy Book 5 en vente sur Linky"
                           fill
-                          className="object-cover object-top"
+                          className="object-cover object-center"
                           sizes="240px"
                         />
                       </div>
@@ -171,8 +171,8 @@ export function Features() {
                   <div className="perspective hidden sm:block">
                     <div className="relative mx-auto h-[220px] w-[140px] overflow-hidden rounded-[22px] bg-[#0E1311] shadow-[20px_30px_50px_-25px_rgba(14,19,17,0.6)] transition-transform duration-700 [transform:rotateY(-18deg)_rotateZ(4deg)] group-hover/tilt:[transform:rotateY(0deg)_rotateZ(0deg)]">
                       <Image
-                        src="/videos/decouvrir-poster.jpg"
-                        alt="Le fil Découvrir"
+                        src="/videos/decouvrir-galaxy-book-poster.jpg"
+                        alt="Le fil Découvrir : une annonce d'ordinateur"
                         fill
                         className="object-cover"
                         sizes="140px"

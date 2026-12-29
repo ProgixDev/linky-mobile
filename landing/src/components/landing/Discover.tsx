@@ -97,23 +97,23 @@ export function Discover() {
             <div className="relative aspect-[300/600] w-full overflow-hidden rounded-[32px] bg-[#0E1311]">
               <div className="absolute left-1/2 top-2 z-30 h-6 w-24 -translate-x-1/2 rounded-full bg-black" />
 
-              {/* UNE VRAIE VIDÉO DU FIL DÉCOUVRIR (demande du client,
-                  2026-12-29) : l'annonce « Prêt à porter » de la boutique de sa
-                  sœur, qu'il gère. 11 s, sans le son, 540 px, 1,4 Mo, filigrane
-                  CapCut flouté. Muette = lecture automatique permise partout ;
-                  le poster s'affiche tant que la vidéo charge (connexions
-                  lentes) et reste seul si le visiteur a demandé moins
-                  d'animations. */}
+              {/* UNE VRAIE VIDÉO DU FIL DÉCOUVRIR : l'annonce « Galaxy Book 5 »
+                  de la boutique ATLAS (compte du client). Demande du 2026-12-30 :
+                  pas de femmes sur la landing, des produits (ordinateur,
+                  téléphone, voiture…). 4,6 s, sans le son, 540 px, 150 Ko ; la
+                  photo accrochée au mur est floutée. Le poster s'affiche tant
+                  que la vidéo charge et reste seul si le visiteur a demandé
+                  moins d'animations. */}
               <video
                 className="absolute inset-0 h-full w-full object-cover"
-                src="/videos/decouvrir.mp4"
-                poster="/videos/decouvrir-poster.jpg"
+                src="/videos/decouvrir-galaxy-book.mp4"
+                poster="/videos/decouvrir-galaxy-book-poster.jpg"
                 autoPlay={!reduceMotion}
                 muted
                 loop
                 playsInline
                 preload={reduceMotion ? 'none' : 'metadata'}
-                aria-label="Vidéo d'une annonce dans le fil Découvrir de Linky"
+                aria-label="Vidéo d'une annonce d'ordinateur dans le fil Découvrir de Linky"
               />
 
               {/* Voile bas, pour lire le prix sur n'importe quelle image */}
@@ -165,10 +165,10 @@ export function Discover() {
               {/* Bottom info */}
               <div className="absolute bottom-20 left-4 right-20 z-10">
                 <div className="text-base font-bold leading-tight">
-                  Prêt-à-porter
+                  Galaxy Book 5
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="text-xl font-bold">170 000</span>
+                  <span className="text-xl font-bold">15 000 000</span>
                   <span className="text-xs font-semibold text-white/70">GNF</span>
                 </div>
               </div>
