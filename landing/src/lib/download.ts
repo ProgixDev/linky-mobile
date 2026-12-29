@@ -1,3 +1,28 @@
+// ---------------------------------------------------------------------------
+// LES FICHES DES STORES — la voie normale depuis la publication.
+//
+// Linky est sur Google Play (com.linkygroup.app) et sur l'App Store
+// (id6802300457, vérifié par l'API de recherche Apple le 2026-12-29).
+// Dépose n'est que sur Google Play : pas encore de fiche App Store.
+//
+// L'URL App Store est volontairement SANS code pays (/app/id…) : Apple redirige
+// chaque visiteur vers le store de son pays, au lieu de forcer celui de France.
+export const LINKY_PLAY_URL =
+  'https://play.google.com/store/apps/details?id=com.linkygroup.app';
+export const LINKY_APP_STORE_URL = 'https://apps.apple.com/app/id6802300457';
+export const DEPOSE_PLAY_URL =
+  'https://play.google.com/store/apps/details?id=com.linky.driver';
+
+// LE LIEN UNIQUE à mettre partout (boutons, pubs, partages) : la route
+// /telecharger redirige selon le téléphone — iPhone → App Store, Android →
+// Google Play, ordinateur → la section de téléchargement. Voir
+// src/app/telecharger/route.ts.
+export const SMART_DOWNLOAD_PATH = '/telecharger';
+
+// ---------------------------------------------------------------------------
+// L'APK reste servi pour ceux qui n'ont pas Google Play (lien discret sous les
+// boutons). Ce n'est plus la voie principale.
+//
 // Android APK download. `/linky.apk` (vercel.json) 302-redirects to
 // https://github.com/ProgixDev/linky-downloads/releases/latest/download/linky.apk
 // — stable and non-expiring, unlike the EAS artifact URL used briefly before

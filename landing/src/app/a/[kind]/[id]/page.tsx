@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { OpenInApp } from './OpenInApp';
+import { SMART_DOWNLOAD_PATH } from '@/lib/download';
 
 // Public share landing (client 2026-08-05 — sharing a listing used to send bare
 // text, so the recipient had no way to reach it).
@@ -26,14 +27,13 @@ const SUPABASE_ANON =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'sb_publishable_imvOZli1yEDOhQ0xjOkBug_SGi_j9M2';
 
 // Ce lien de partage est la SEULE porte d'entree d'un visiteur qui recoit une
-// annonce Linky : sans l'appli, il tombe sur ce bouton. Il pointait vers une
-// fiche Play Store qui n'existe pas — l'appli n'a jamais ete soumise, donc le
-// visiteur atterrissait sur « Introuvable » et repartait.
+// annonce Linky : sans l'appli, il tombe sur ce bouton.
 //
-// On l'envoie donc vers l'APK reellement telechargeable, servi par
-// /linky.apk (redirection vers la derniere release GitHub, cf. lib/download.ts).
-// A REMPLACER par l'URL Play Store le jour de la publication — et pas avant.
-export const PLAY_STORE_URL = '/linky.apk';
+// Il menait a l'APK tant que Linky n'etait sur aucun store. Depuis la
+// publication (Play + App Store), il passe par /telecharger, qui envoie
+// l'iPhone sur l'App Store et Android sur Google Play — un APK ne s'installe
+// de toute facon pas sur un iPhone.
+export const PLAY_STORE_URL = SMART_DOWNLOAD_PATH;
 
 interface Listing {
   title: string;

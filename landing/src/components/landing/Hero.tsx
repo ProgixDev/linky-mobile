@@ -3,9 +3,9 @@
 import Image from 'next/image';
 import { motion } from 'motion/react';
 import { ShieldCheck, Wallet, Sparkles } from 'lucide-react';
-import { AndroidDownloadButton } from './AndroidDownloadButton';
+import { StoreButton } from './StoreButton';
 import { AppStoreBadges } from './AppStoreBadges';
-import { ANDROID_APK_PATH, DRIVER_APK_PATH, type AndroidRelease } from '@/lib/download';
+import { DEPOSE_PLAY_URL, SMART_DOWNLOAD_PATH, type AndroidRelease } from '@/lib/download';
 import { AppVersionNote } from './AppVersionNote';
 
 export function Hero({ release = null }: { release?: AndroidRelease | null }) {
@@ -56,7 +56,7 @@ export function Hero({ release = null }: { release?: AndroidRelease | null }) {
           >
             <Sparkles size={13} className="text-[#0e6e55]" />
             <span className="text-xs font-bold uppercase tracking-wider text-[#0A5240]">
-              Nouveau · disponible en Guinée
+              Nouveau · sur iPhone et Android
             </span>
           </motion.div>
 
@@ -66,11 +66,13 @@ export function Hero({ release = null }: { release?: AndroidRelease | null }) {
             transition={{ duration: 0.5, delay: 0.05 }}
             className="font-display mt-6 text-[clamp(2.25rem,9vw,2.75rem)] font-bold leading-[1.04] tracking-tight text-[#0E1311] sm:text-5xl md:text-[68px] md:leading-[1.02]"
           >
-            Le marché et{' '}
-            <span className="bg-gradient-to-r from-[#0e6e55] to-[#e8a53d] bg-clip-text text-transparent">
-              l&apos;immobilier
+            {/* Demande du client (2026-12-29) : « La marketplace tout en un
+                est maintenant disponible en Guinée ». */}
+            La marketplace{' '}
+            <span className="whitespace-nowrap bg-gradient-to-r from-[#0e6e55] to-[#e8a53d] bg-clip-text text-transparent">
+              tout-en-un
             </span>{' '}
-            en Guinée.
+            est disponible en Guinée.
           </motion.h1>
 
           <motion.p
@@ -91,28 +93,32 @@ export function Hero({ release = null }: { release?: AndroidRelease | null }) {
             className="mt-10 flex flex-col items-start gap-5"
           >
             <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
-              <AndroidDownloadButton
-                href={ANDROID_APK_PATH}
-                fileName="linky.apk"
+              <StoreButton
+                href={SMART_DOWNLOAD_PATH}
+                icon="download"
                 kicker="Télécharger · Gratuit"
                 title="Linky"
+                ariaLabel="Télécharger Linky : App Store sur iPhone, Google Play sur Android"
                 variant="primary"
               />
-              <AndroidDownloadButton
-                href={DRIVER_APK_PATH}
-                fileName="linky-driver.apk"
+              <StoreButton
+                href={DEPOSE_PLAY_URL}
+                external
+                icon="play"
                 kicker="App livreur"
                 title="Dépose"
+                chip="Android"
+                ariaLabel="Télécharger Dépose, l'app livreur, sur Google Play"
                 variant="secondary"
               />
             </div>
-            <AppVersionNote release={release} />
             <div className="flex flex-col gap-2.5">
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-[#1E2825]/45">
-                Bientôt aussi sur
+              <span className="text-[11px] font-semibold uppercase tracking-widest text-[#1E2825]/55">
+                Linky est disponible sur
               </span>
               <AppStoreBadges variant="dark" />
             </div>
+            <AppVersionNote release={release} />
           </motion.div>
 
           <motion.div
@@ -127,7 +133,7 @@ export function Hero({ release = null }: { release?: AndroidRelease | null }) {
             </div>
             <div className="flex items-center gap-2">
               <Wallet size={15} className="text-[#0e6e55]" />
-              <span>Orange Money, MTN, Kulu, Soutra Money, carte bancaire</span>
+              <span>Orange Money, MTN, Kulu, Soutra Money, PayCard, carte bancaire</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck size={15} className="text-[#0e6e55]" />

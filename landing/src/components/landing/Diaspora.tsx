@@ -13,8 +13,11 @@ interface Use {
 const USES: Use[] = [
   {
     Icon: CreditCard,
-    title: 'Paye en € depuis Paris ou Bruxelles',
-    body: 'Carte bancaire internationale, ou le compte Orange Money / MTN guinéen que tu pilotes à distance.',
+    // Le prix reste en GNF ; une carte en euros ou en dollars paie quand même,
+    // c'est la banque de l'acheteur qui convertit (Stripe encaisse en GNF,
+    // cf. supabase/functions/_shared/stripe.ts).
+    title: 'Paye en GNF, en € ou en $',
+    body: 'Avec ta carte bancaire en euros ou en dollars (ta banque fait la conversion), ou le compte Orange Money / MTN guinéen que tu pilotes à distance.',
   },
   {
     Icon: Send,
@@ -23,8 +26,8 @@ const USES: Use[] = [
   },
   {
     Icon: HomeIcon,
-    title: 'Prépare ton retour',
-    body: 'Repère ton futur logement à Conakry, réserve une visite vidéo, fais ton offre depuis l\'étranger.',
+    title: 'Prépare ton séjour',
+    body: 'Trouve ton logement à Conakry avant d\'arriver, à la journée ou au mois, et réserve-le depuis l\'étranger.',
   },
 ];
 
@@ -84,7 +87,7 @@ export function Diaspora() {
               Diaspora
             </div>
             <h2 className="font-display mt-5 text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl md:text-5xl">
-              Depuis Paris, Bruxelles ou Washington — comme si tu étais à Conakry.
+              Peu importe où tu te trouves, comme si tu étais en Guinée.
             </h2>
 
             <div className="mt-10 space-y-7">

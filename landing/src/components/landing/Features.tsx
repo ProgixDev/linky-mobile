@@ -118,10 +118,10 @@ export function Features() {
                 </div>
               </div>
               <h3 className="font-display mt-3 text-2xl font-bold leading-[1.15] tracking-tight md:text-3xl">
-                Recharge, paye, retire. Sans quitter l&apos;app.
+                Paye et retire, sans quitter l&apos;app.
               </h3>
               <div className="mt-6 flex flex-wrap items-center gap-2">
-                {['Orange Money', 'MTN', 'Kulu', 'Soutra Money', 'Carte bancaire'].map((p) => (
+                {['Orange Money', 'MTN', 'Kulu', 'Soutra Money', 'PayCard', 'Carte bancaire'].map((p) => (
                   <span
                     key={p}
                     className="rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold backdrop-blur-sm ring-1 ring-white/15"
@@ -141,11 +141,11 @@ export function Features() {
                   04 · Découvrir
                 </div>
                 <h3 className="font-display mt-3 text-2xl font-bold leading-[1.15] tracking-tight md:text-3xl">
-                  Le marché qui se feuillette comme un fil vidéo.
+                  Découvre les annonces comme sur tes réseaux sociaux.
                 </h3>
                 <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#5e6864]">
-                  Swipe vertical entre articles et logements. Aime, sauvegarde,
-                  contacte.
+                  Des vidéos d&apos;articles et de logements à faire défiler.
+                  Aime, sauvegarde, contacte.
                 </p>
                 <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#0e6e55]">
                   <Compass size={13} strokeWidth={2.25} />

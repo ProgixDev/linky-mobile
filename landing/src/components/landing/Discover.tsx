@@ -24,14 +24,14 @@ export function Discover() {
             </span>
           </div>
           <h2 className="font-display mt-5 text-[clamp(2rem,8vw,2.5rem)] font-bold leading-[1.05] tracking-tight md:text-6xl">
-            Le marché qui se{' '}
+            Découvre les annonces comme sur tes{' '}
             <span className="bg-gradient-to-r from-[#5FE3B4] to-accent bg-clip-text text-transparent">
-              feuillette.
+              réseaux sociaux.
             </span>
           </h2>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/70">
-            Swipe verticalement entre des articles et des logements. Aime,
-            sauvegarde, contacte. Un fil TikTok-style pensé pour le commerce.
+            Des vidéos d&apos;articles et de logements, à faire défiler du
+            pouce. Aime, sauvegarde, contacte le vendeur — sans quitter le fil.
           </p>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
@@ -65,11 +65,30 @@ export function Discover() {
             <div className="relative aspect-[300/600] w-full overflow-hidden rounded-[32px] bg-[#0E1311]">
               <div className="absolute left-1/2 top-2 z-30 h-6 w-24 -translate-x-1/2 rounded-full bg-black" />
 
-              {/* Hero image area */}
-              <div className="absolute inset-0 bg-gradient-to-b from-[#3A4A2E] via-[#5A6D38] to-[#8A9F5C]" />
+              {/* UNE VRAIE VIDÉO DU FIL DÉCOUVRIR (demande du client,
+                  2026-12-29) : l'annonce « Prêt à porter » de la boutique de sa
+                  sœur, qu'il gère. 11 s, sans le son, 540 px, 1,4 Mo, filigrane
+                  CapCut flouté. Muette = lecture automatique permise partout ;
+                  le poster s'affiche tant que la vidéo charge (connexions
+                  lentes) et reste seul si le visiteur a demandé moins
+                  d'animations. */}
+              <video
+                className="absolute inset-0 h-full w-full object-cover"
+                src="/videos/decouvrir.mp4"
+                poster="/videos/decouvrir-poster.jpg"
+                autoPlay={!reduceMotion}
+                muted
+                loop
+                playsInline
+                preload={reduceMotion ? 'none' : 'metadata'}
+                aria-label="Vidéo d'une annonce dans le fil Découvrir de Linky"
+              />
+
+              {/* Voile bas, pour lire le prix sur n'importe quelle image */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent" />
 
               {/* Top filter chips */}
-              <div className="absolute top-14 left-4 right-4 z-10 flex gap-2">
+              <div className="absolute top-10 left-4 right-4 z-10 flex gap-2">
                 <div className="rounded-full bg-white px-3 py-1 text-[10px] font-bold text-black">
                   Tout
                 </div>
@@ -83,10 +102,12 @@ export function Discover() {
 
               {/* Right rail */}
               <div className="absolute right-3 bottom-44 z-10 flex flex-col items-center gap-3">
+                {/* Sans compteurs : des chiffres inventés (« 3.4k ») sur une
+                    vraie annonce seraient un mensonge. */}
                 {[
-                  { Icon: Heart, label: '3.4k', fill: true },
-                  { Icon: MessageCircle, label: '128' },
-                  { Icon: Bookmark, label: '248' },
+                  { Icon: Heart, fill: true },
+                  { Icon: MessageCircle },
+                  { Icon: Bookmark },
                 ].map((it, i) => (
                   <div key={i} className="flex flex-col items-center gap-1">
                     <motion.div
@@ -105,42 +126,21 @@ export function Discover() {
                         strokeWidth={2}
                       />
                     </motion.div>
-                    <span className="text-[10px] font-bold text-white">
-                      {it.label}
-                    </span>
                   </div>
                 ))}
               </div>
 
               {/* Bottom info */}
               <div className="absolute bottom-20 left-4 right-20 z-10">
-                <div className="flex items-center gap-2">
-                  <div className="h-7 w-7 rounded-full bg-white/30" />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-1.5 text-xs font-bold">
-                      Maison Aïssatou
-                      <div className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-accent">
-                        <Sparkles size={7} color="#fff" />
-                      </div>
-                    </div>
-                    <div className="text-[10px] text-white/60">⭐ 4.9 · Vérifié</div>
-                  </div>
-                  <div className="rounded-full bg-white px-3 py-1 text-[10px] font-bold text-black">
-                    Suivre
-                  </div>
-                </div>
-                <div className="mt-3 text-base font-bold leading-tight">
-                  Eau de parfum édition limitée
+                <div className="text-base font-bold leading-tight">
+                  Prêt-à-porter
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="text-xl font-bold">420 000</span>
+                  <span className="text-xl font-bold">170 000</span>
                   <span className="text-xs font-semibold text-white/70">GNF</span>
-                  <span className="text-xs text-white/50">≈ 38 €</span>
                 </div>
               </div>
 
-              {/* Dim overlay */}
-              <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 to-transparent" />
             </div>
           </div>
         </div>

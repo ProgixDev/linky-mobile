@@ -1,10 +1,12 @@
+import { LINKY_APP_STORE_URL, LINKY_PLAY_URL } from '@/lib/download';
+
 /**
  * App Store + Google Play badges with real brand SVGs.
  * Inline styles + currentColor so the text/icons are guaranteed visible
  * regardless of any Tailwind utility quirks.
  */
 
-function AppleLogo({ size = 26 }: { size?: number }) {
+export function AppleLogo({ size = 26 }: { size?: number }) {
   // Official Apple bitten-apple silhouette (single-color).
   return (
     <svg
@@ -19,7 +21,7 @@ function AppleLogo({ size = 26 }: { size?: number }) {
   );
 }
 
-function PlayLogo({ size = 22 }: { size?: number }) {
+export function PlayLogo({ size = 22 }: { size?: number }) {
   // Google Play triangle in 4-color official palette.
   return (
     <svg
@@ -70,9 +72,9 @@ function PlayLogo({ size = 22 }: { size?: number }) {
   );
 }
 
-// The stores have no Linky listing yet (launch < Sep 2026) — the badges are
-// a DISABLED preview with an honest « Bientôt disponible », never '#' links.
-// Swap to real store URLs at release.
+// Les badges App Store / Google Play de LINKY — de vrais liens depuis la
+// publication (Play : oct. 2026, App Store : déc. 2026). Ils pointent chacun sur
+// SA fiche, sans détection : sur un ordinateur, le visiteur choisit lui-même.
 export function AppStoreBadges({
   variant = 'dark',
 }: {
@@ -92,70 +94,64 @@ export function AppStoreBadges({
     boxShadow: isDark
       ? 'inset 0 0 0 1px rgba(255,255,255,0.06)'
       : 'inset 0 0 0 1px rgba(14,19,17,0.15)',
-    opacity: 0.75,
-    cursor: 'default',
-    userSelect: 'none',
+    textDecoration: 'none',
   };
+  const linkCls =
+    'transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2';
+
+  const label = (kicker: string, store: string) => (
+    <span style={{ lineHeight: 1.1, color: 'inherit' }}>
+      <span
+        style={{
+          display: 'block',
+          fontSize: 10,
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          opacity: 0.7,
+          color: 'inherit',
+        }}
+      >
+        {kicker}
+      </span>
+      <span
+        style={{
+          display: 'block',
+          fontWeight: 700,
+          fontSize: 17,
+          color: 'inherit',
+          marginTop: 2,
+        }}
+      >
+        {store}
+      </span>
+    </span>
+  );
 
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-      <div style={buttonStyle} title="Bientôt disponible sur l'App Store" aria-disabled>
+      <a
+        href={LINKY_APP_STORE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={buttonStyle}
+        className={linkCls}
+        aria-label="Télécharger Linky sur l'App Store (iPhone)"
+      >
         <AppleLogo size={28} />
-        <span style={{ lineHeight: 1.1, color: 'inherit' }}>
-          <span
-            style={{
-              display: 'block',
-              fontSize: 10,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              opacity: 0.7,
-              color: 'inherit',
-            }}
-          >
-            Bientôt sur
-          </span>
-          <span
-            style={{
-              display: 'block',
-              fontWeight: 700,
-              fontSize: 17,
-              color: 'inherit',
-              marginTop: 2,
-            }}
-          >
-            App Store
-          </span>
-        </span>
-      </div>
+        {label('Télécharger sur', 'App Store')}
+      </a>
 
-      <div style={buttonStyle} title="Bientôt disponible sur Google Play" aria-disabled>
+      <a
+        href={LINKY_PLAY_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={buttonStyle}
+        className={linkCls}
+        aria-label="Télécharger Linky sur Google Play (Android)"
+      >
         <PlayLogo size={26} />
-        <span style={{ lineHeight: 1.1, color: 'inherit' }}>
-          <span
-            style={{
-              display: 'block',
-              fontSize: 10,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              opacity: 0.7,
-              color: 'inherit',
-            }}
-          >
-            Bientôt sur
-          </span>
-          <span
-            style={{
-              display: 'block',
-              fontWeight: 700,
-              fontSize: 17,
-              color: 'inherit',
-              marginTop: 2,
-            }}
-          >
-            Google Play
-          </span>
-        </span>
-      </div>
+        {label('Disponible sur', 'Google Play')}
+      </a>
     </div>
   );
 }

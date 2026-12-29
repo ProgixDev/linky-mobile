@@ -10,11 +10,11 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Quels moyens de paiement sont acceptés ?',
-    a: 'En Guinée : Orange Money, MTN Mobile Money, Kulu, Soutra Money et la carte bancaire locale, via notre partenaire Lengopay. Depuis l\'étranger : carte bancaire internationale, plus Orange Money et MTN si tu pilotes un compte guinéen à distance. Dans les deux cas, tu peux aussi payer avec le solde de ton wallet Linky.',
+    a: 'En Guinée : Orange Money, MTN Mobile Money, Kulu, Soutra Money, PayCard et la carte bancaire locale, via notre partenaire Lengopay. Depuis l\'étranger : carte bancaire internationale ou Link, via Stripe, plus Orange Money et MTN si tu pilotes un compte guinéen à distance. Dans les deux cas, tu peux aussi payer avec le solde de ton wallet Linky.',
   },
   {
     q: 'Combien coûtent les frais ?',
-    a: 'Linky prélève une commission transparente sur chaque transaction réussie. Aucun frais caché — le montant t\'est toujours indiqué avant validation. Le montant t\'est toujours indiqué avant validation.',
+    a: 'Linky prélève une commission transparente sur chaque transaction réussie. Aucun frais caché — le montant t\'est toujours indiqué avant validation.',
   },
   {
     q: 'Que se passe-t-il en cas de problème avec un vendeur ?',

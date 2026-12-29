@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     template: '%s · Linky',
   },
   description:
-    'Linky est l\'application qui réunit le marché en ligne et l\'immobilier en Guinée. Paiement sécurisé via Mobile Money, escrow, vendeurs vérifiés, et un fil Découvrir TikTok-style.',
+    'Linky est l\'application qui réunit le marché en ligne et l\'immobilier en Guinée. Paiement sécurisé via Mobile Money, escrow, vendeurs vérifiés, et un fil Découvrir en vidéo, comme sur les réseaux sociaux.',
   applicationName: 'Linky',
   keywords: [
     'marketplace Guinée',

@@ -29,7 +29,7 @@ const STEPS: Record<Audience, Step[]> = {
     {
       Icon: CreditCard,
       title: 'Paie en toute sécurité',
-      body: 'Orange Money, MTN, Kulu, Soutra Money, carte bancaire ou wallet Linky. Escrow inclus.',
+      body: 'Orange Money, MTN, Kulu, Soutra Money, PayCard, carte bancaire ou wallet Linky. Escrow inclus.',
     },
     {
       Icon: PackageCheck,
@@ -41,7 +41,7 @@ const STEPS: Record<Audience, Step[]> = {
     {
       Icon: Camera,
       title: 'Publie en 2 minutes',
-      body: 'Photos, prix, lieu. Annonce visible dans tout le pays.',
+      body: 'Un article, une maison, un terrain : photos, prix, lieu. Annonce visible dans tout le pays.',
     },
     {
       Icon: Megaphone,
@@ -68,7 +68,7 @@ export function HowItWorks() {
             Comment ça marche
           </div>
           <h2 className="font-display mt-5 text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            3 étapes, peu importe le côté.
+            3 étapes, quel que soit ton statut.
           </h2>
         </div>
 
@@ -81,13 +81,13 @@ export function HowItWorks() {
                 key={a}
                 onClick={() => setAudience(a)}
                 aria-pressed={active}
-                className={`inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold transition-all sm:px-6 ${
+                className={`inline-flex min-h-11 items-center rounded-full px-4 text-left text-[13px] font-bold leading-tight transition-all sm:px-6 sm:text-sm ${
                   active
                     ? 'bg-[#0E1311] text-white'
                     : 'text-muted hover:text-[#0E1311]'
                 }`}
               >
-                {a === 'buyer' ? 'Je suis acheteur' : 'Je vends'}
+                {a === 'buyer' ? 'Je suis acheteur' : 'Je suis vendeur, agent immo ou propriétaire'}
               </button>
             );
           })}

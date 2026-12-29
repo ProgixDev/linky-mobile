@@ -25,7 +25,7 @@ const TOPICS = [
   },
   {
     t: 'Wallet & paiements',
-    d: 'Recharge, retrait, frais, Mobile Money et carte bancaire.',
+    d: 'Paiement, retrait, frais, Mobile Money et carte bancaire.',
   },
   {
     t: 'Litiges & remboursements',

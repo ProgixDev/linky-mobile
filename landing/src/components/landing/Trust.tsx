@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { Lock, ShieldCheck, BadgeCheck, Scale } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -16,7 +17,7 @@ const PILLARS: Pillar[] = [
   {
     Icon: BadgeCheck,
     title: 'Vérification d\'identité',
-    body: 'Vendeurs et agents peuvent verifier leur pièce d\'identité pour obtenir le badge « Vérifié ».',
+    body: 'Vendeurs et agents peuvent vérifier leur pièce d\'identité pour obtenir le badge « Vérifié ».',
   },
   {
     Icon: Scale,
@@ -30,26 +31,70 @@ const PILLARS: Pillar[] = [
   },
 ];
 
-function PartnerLogo({ name }: { name: string }) {
-  // Color-coded mark per operator
-  const map: Record<string, { bg: string; fg: string; abbr: string }> = {
-    'Orange Money': { bg: '#FF7900', fg: '#fff', abbr: 'OM' },
-    'MTN Mobile Money': { bg: '#FFC500', fg: '#0E1311', abbr: 'M' },
-    'Kulu': { bg: '#0E1311', fg: '#fff', abbr: 'K' },
-    'Soutra Money': { bg: '#118866', fg: '#fff', abbr: 'SM' },
-    Lengopay: { bg: '#0e6e55', fg: '#fff', abbr: 'LP' },
-    Stripe: { bg: '#635BFF', fg: '#fff', abbr: 'S' },
-  };
-  const m = map[name] ?? { bg: '#0E1311', fg: '#fff', abbr: '?' };
+// Le « S » de Stripe (simple-icons, CC0), dans le violet officiel.
+function StripeMark({ size = 20 }: { size?: number }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-3">
-      <div
-        className="flex h-9 w-9 items-center justify-center rounded-lg font-bold"
-        style={{ background: m.bg, color: m.fg }}
-      >
-        {m.abbr}
-      </div>
-      <span className="text-sm font-bold text-[#0E1311]">{name}</span>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="#fff" aria-hidden>
+      <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z" />
+    </svg>
+  );
+}
+
+// LES MOYENS DE PAIEMENT, tels que l'app les propose (demande du client,
+// 2026-12-29 : « mettre les logos, rajouter les autres méthodes »). Les PNG
+// sont ceux de l'app (app-mobile/assets/images/pay-*.png), copiés tels quels ;
+// celui de Lengopay est leur icône officielle.
+type Method = { name: string; logo?: string; mark?: React.ReactNode };
+
+const RAILS: { provider: string; where: string; providerLogo: React.ReactNode; methods: Method[] }[] = [
+  {
+    provider: 'Lengopay',
+    where: 'En Guinée',
+    providerLogo: (
+      <Image src="/images/pay/pay-lengopay.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl" />
+    ),
+    methods: [
+      { name: 'Orange Money', logo: '/images/pay/pay-orange-money.png' },
+      { name: 'MTN Mobile Money', logo: '/images/pay/pay-mtn-momo.png' },
+      { name: 'Kulu', logo: '/images/pay/pay-kulu.png' },
+      { name: 'Soutra Money', logo: '/images/pay/pay-soutra-money.png' },
+      { name: 'PayCard', logo: '/images/pay/pay-paycard.png' },
+      { name: 'Carte bancaire', logo: '/images/pay/pay-card.png' },
+    ],
+  },
+  {
+    provider: 'Stripe',
+    where: 'Depuis l\u2019étranger',
+    providerLogo: (
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#635BFF]">
+        <StripeMark />
+      </span>
+    ),
+    methods: [
+      { name: 'Carte bancaire', logo: '/images/pay/pay-card.png' },
+      {
+        name: 'Link',
+        mark: (
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00D66F] text-[11px] font-extrabold tracking-tight text-[#011E0F]">
+            link
+          </span>
+        ),
+      },
+    ],
+  },
+];
+
+function MethodChip({ m }: { m: Method }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface py-2 pl-2 pr-4">
+      {m.logo ? (
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-black/5">
+          <Image src={m.logo} alt="" width={32} height={32} className="h-8 w-8 object-cover" />
+        </span>
+      ) : (
+        m.mark
+      )}
+      <span className="text-sm font-bold text-[#0E1311]">{m.name}</span>
     </div>
   );
 }
@@ -91,14 +136,24 @@ export function Trust() {
           <p className="text-center text-xs font-bold uppercase tracking-wider text-faint">
             Partenaires de paiement
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            {[
-              'Orange Money',
-              'MTN Mobile Money',
-              'Lengopay',
-              'Stripe',
-            ].map((p) => (
-              <PartnerLogo key={p} name={p} />
+          <div className="mx-auto mt-6 grid max-w-5xl gap-4 lg:grid-cols-[1.6fr_1fr]">
+            {RAILS.map((r) => (
+              <div key={r.provider} className="rounded-3xl border border-line bg-card p-5 sm:p-6">
+                <div className="flex items-center gap-3">
+                  {r.providerLogo}
+                  <div>
+                    <div className="font-display text-base font-bold tracking-tight text-[#0E1311]">
+                      {r.provider}
+                    </div>
+                    <div className="text-xs font-semibold text-muted">{r.where}</div>
+                  </div>
+                </div>
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  {r.methods.map((m) => (
+                    <MethodChip key={m.name} m={m} />
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </div>
