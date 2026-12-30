@@ -18,6 +18,10 @@ const display = Unbounded({
 });
 
 export const metadata: Metadata = {
+  // URL absolue pour l'image d'aperçu (opengraph-image.jpg) : WhatsApp,
+  // Facebook et X l'exigent. Sans image, WhatsApp montrait l'icône du site,
+  // qui était encore le triangle Vercel par défaut.
+  metadataBase: new URL('https://linkygroup.com'),
   title: {
     default: 'Linky — Le marché et l\'immobilier en Guinée',
     template: '%s · Linky',
@@ -39,16 +43,14 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'fr_FR',
     siteName: 'Linky',
+    url: '/',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Linky',
     description: 'Le marché et l\'immobilier en Guinée.',
   },
-  icons: {
-    icon: '/images/icon.png',
-    apple: '/images/icon.png',
-  },
+  // Icônes : src/app/favicon.ico, icon.png et apple-icon.png (le nœud Linky).
 };
 
 export const viewport: Viewport = {
