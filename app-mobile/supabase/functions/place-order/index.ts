@@ -25,6 +25,7 @@ import {
   railNeedsCard, LengopayRefused, railPhoneMessage,
   type LengopayMethod, payerInsufficientBalance, PAYER_INSUFFICIENT_MSG } from '@shared/lengopay.ts';
 import { notifyDetached, displayNameOf, formatGNF } from '@shared/push.ts';
+import { notifyPaidOrders } from '@shared/order-paid-push.ts';
 import { stripeClient, stripeConfigured, stripePublishableKey } from '@shared/stripe.ts';
 import { DELIVERY_FEE_MINOR, resolveDeliveryAddressId } from '@shared/delivery.ts';
 
@@ -334,20 +335,12 @@ Deno.serve(makePost<Body>('/v1/orders/place', valid, async ({ sb, body, req }) =
   }
 
   if (body.payment_method === 'wallet') {
-    // Wallet branch lands the order at 'paid' — tell the seller now.
-    // Rail branch only notifies once the intent completes (cron-poll-intents).
+    // Wallet branch lands the order at 'paid' — tell the seller AND confirm to
+    // the buyer now. Rail branch only notifies once the intent completes
+    // (cron-poll-intents / stripe-webhook, same shared helper).
     const paidRow = row as OrderRow;
     const buyerName = await displayNameOf(sb, userId);
-    notifyDetached(sb, {
-      userIds: [paidRow.seller_id],
-      category: 'order',
-      title: 'Nouvelle commande payée',
-      body: `${buyerName} a payé ${formatGNF(Number(paidRow.total_minor))} — prépare la commande.`,
-      iconHint: 'check',
-      deeplink: `/seller/orders/${paidRow.id}`,
-      refType: 'order',
-      refId: paidRow.id,
-    });
+    notifyPaidOrders(sb, [paidRow], buyerName);
     // Buyer-only response path; never add scan_token to the SELECT or pass
     // opts to mapOrder — scanToken stays undefined so it can't be read back
     // by the buyer who just placed the order.
@@ -404,6 +397,19 @@ Deno.serve(makePost<Body>('/v1/orders/place', valid, async ({ sb, body, req }) =
       deeplink: `/seller/orders/${codRow.id}`,
       refType: 'order',
       refId: codRow.id,
+      app: 'marketplace',
+    });
+    // Et l'acheteur a sa confirmation (2026-12-30 : il n'en recevait aucune).
+    notifyDetached(sb, {
+      userIds: [codRow.buyer_id],
+      category: 'order',
+      title: 'Commande confirmée',
+      body: `${codRow.reference} est confirmée. Tu paieras ${formatGNF(Number(codRow.total_minor))} à la livraison.`,
+      iconHint: 'check',
+      deeplink: `/order/${codRow.id}`,
+      refType: 'order',
+      refId: codRow.id,
+      app: 'marketplace',
     });
     return { body: { order: mapOrder(codRow) } };
   }

@@ -31,7 +31,8 @@ import {
   type LengopayMethod, payerInsufficientBalance, PAYER_INSUFFICIENT_MSG } from '@shared/lengopay.ts';
 import { DELIVERY_FEE_MINOR, resolveDeliveryAddressId } from '@shared/delivery.ts';
 import { stripeClient, stripeConfigured, stripePublishableKey } from '@shared/stripe.ts';
-import { formatGNF } from '@shared/push.ts';
+import { formatGNF, displayNameOf } from '@shared/push.ts';
+import { notifyPaidOrders, type PaidOrder } from '@shared/order-paid-push.ts';
 
 interface ItemInput {
   product_id: string;
@@ -258,6 +259,21 @@ Deno.serve(makePost<Body>('/v1/orders/batch', valid, async ({ sb, body, req }) =
 
   // Portefeuille : place_orders_batch a deja debite et alimente le sequestre.
   if (body.payment_method === 'wallet') {
+    // Ce chemin ne prevenait PERSONNE (2026-12-30) : ni les vendeurs du lot,
+    // ni l'acheteur. Relecture separee pour ne pas changer la forme de la
+    // reponse ; un echec ici ne doit jamais faire echouer un lot deja paye.
+    try {
+      const { data: paid } = await sb
+        .from('orders')
+        .select('id, reference, buyer_id, seller_id, total_minor')
+        .eq('batch_id', batchId)
+        .eq('status', 'paid');
+      if (paid && paid.length > 0) {
+        notifyPaidOrders(sb, paid as PaidOrder[], await displayNameOf(sb, userId));
+      }
+    } catch (e) {
+      console.error('[place-orders-batch] wallet notify failed:', e);
+    }
     return { body: { batch_id: batchId, orders, paid: true } };
   }
 
